@@ -95,15 +95,34 @@ workflows:
           export/android/android_sdk_path = "${SDK_ROOT}"
           EOF
 
-      - name: Decode Android release keystore
+      - name: Decode or generate Android release keystore
         script: |
           set -euo pipefail
-          if [ -z "${CM_KEYSTORE:-}" ] || [ -z "${CM_KEYSTORE_PASSWORD:-}" ] || [ -z "${CM_KEY_ALIAS:-}" ] || [ -z "${CM_KEY_PASSWORD:-}" ]; then
+          mkdir -p build
+          if [ -n "${CM_KEYSTORE:-}" ] && [ -n "${CM_KEYSTORE_PASSWORD:-}" ] && [ -n "${CM_KEY_ALIAS:-}" ] && [ -n "${CM_KEY_PASSWORD:-}" ]; then
+            echo "Using existing CM_KEYSTORE from 'Keystore' group..."
+            echo "$CM_KEYSTORE" | base64 --decode > /tmp/release.keystore
+            echo "SIGN_ALIAS=$CM_KEY_ALIAS" >> "$CM_ENV"
+            echo "SIGN_STORE_PASSWORD=$CM_KEYSTORE_PASSWORD" >> "$CM_ENV"
+          elif [ -n "${SHADEKIN_KEYSTORE_PASSWORD:-}" ]; then
+            echo "Generating new release keystore (shadekin-release.jks) using SHADEKIN_KEYSTORE_PASSWORD..."
+            echo "Download build/shadekin-release.jks from the build artifacts and keep it backed up for future updates!"
+            rm -f build/shadekin-release.jks
+            keytool -genkeypair -noprompt \
+              -keystore build/shadekin-release.jks \
+              -alias shadekin \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$SHADEKIN_KEYSTORE_PASSWORD" \
+              -keypass "$SHADEKIN_KEYSTORE_PASSWORD" \
+              -dname "CN=Shadekin, OU=Games, O=Shadekin, L=Bengaluru, ST=KA, C=IN"
+            cp build/shadekin-release.jks /tmp/release.keystore
+            echo "SIGN_ALIAS=shadekin" >> "$CM_ENV"
+            echo "SIGN_STORE_PASSWORD=$SHADEKIN_KEYSTORE_PASSWORD" >> "$CM_ENV"
+          else
             echo "ERROR: Missing signing credentials in the 'Keystore' environment group."
-            echo "Required: CM_KEYSTORE (base64), CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD"
+            echo "Provide either SHADEKIN_KEYSTORE_PASSWORD or all 4: CM_KEYSTORE, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD"
             exit 1
           fi
-          echo "$CM_KEYSTORE" | base64 --decode > /tmp/release.keystore
           ls -lh /tmp/release.keystore
 
       - name: Import project and run headless tests
@@ -117,8 +136,8 @@ workflows:
           set -euo pipefail
           mkdir -p build
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="/tmp/release.keystore"
-          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$CM_KEY_ALIAS"
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$CM_KEYSTORE_PASSWORD"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${SIGN_ALIAS}"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${SIGN_STORE_PASSWORD}"
 
           "$GODOT_BIN" --headless --path . --export-release "$EXPORT_PRESET" "$AAB_OUTPUT"
 
@@ -132,6 +151,7 @@ workflows:
 
     artifacts:
       - build/*.aab
+      - build/*.jks
 
     publishing:
       email:
