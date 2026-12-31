@@ -34,6 +34,7 @@ var _whisper_text: Label
 var _whisper_timer: float = 0.0
 var _lamp_slider: HSlider
 
+var _splash_overlay: ColorRect
 var _intro_overlay: ColorRect
 var _end_overlay: ColorRect
 var _end_kicker: Label
@@ -351,6 +352,89 @@ func _build_ui() -> void:
 		replay_pressed.emit()
 	)
 	ebtns.add_child(rep_btn)
+
+	_build_splash_screen()
+
+func _build_splash_screen() -> void:
+	_splash_overlay = ColorRect.new()
+	_splash_overlay.color = Color(0.047, 0.063, 0.110, 1.0)
+	_splash_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_splash_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_splash_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_splash_overlay.add_child(center)
+
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 14)
+	center.add_child(col)
+
+	var logo_wrap := CenterContainer.new()
+	col.add_child(logo_wrap)
+
+	var halo := Panel.new()
+	halo.custom_minimum_size = Vector2(180, 180)
+	halo.pivot_offset = Vector2(90, 90)
+	halo.add_theme_stylebox_override("panel", _box(Color(0.96, 0.72, 0.34, 0.12), Color(0.96, 0.72, 0.34, 0.62), 90, 2, 0, 0))
+	logo_wrap.add_child(halo)
+
+	var logo := TextureRect.new()
+	var tex := load("res://assets/icon_192.png") as Texture2D
+	if tex != null:
+		logo.texture = tex
+	logo.custom_minimum_size = Vector2(132, 132)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.pivot_offset = Vector2(66, 66)
+	logo.scale = Vector2(0.65, 0.65)
+	logo.modulate.a = 0.0
+	logo_wrap.add_child(logo)
+
+	var s_title := Label.new()
+	s_title.text = "SHADOW SOUL"
+	s_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s_title.add_theme_color_override("font_color", COL_CREAM)
+	s_title.add_theme_font_size_override("font_size", 36)
+	s_title.modulate.a = 0.0
+	col.add_child(s_title)
+
+	var s_sub := Label.new()
+	s_sub.text = "3D TEMPLE COURTYARD"
+	s_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s_sub.add_theme_color_override("font_color", COL_AMBER)
+	s_sub.add_theme_font_size_override("font_size", 12)
+	s_sub.modulate.a = 0.0
+	col.add_child(s_sub)
+
+	# Allow tapping anywhere to skip the splash immediately
+	_splash_overlay.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+			_dismiss_splash()
+	)
+
+	# Smooth intro animation sequence
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(logo, "scale", Vector2.ONE, 0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(logo, "modulate:a", 1.0, 0.55)
+	tw.tween_property(halo, "scale", Vector2(1.22, 1.22), 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(halo, "modulate:a", 0.35, 1.4)
+	tw.tween_property(s_title, "modulate:a", 1.0, 0.6).set_delay(0.25)
+	tw.tween_property(s_sub, "modulate:a", 1.0, 0.6).set_delay(0.45)
+
+	get_tree().create_timer(2.3).timeout.connect(_dismiss_splash)
+
+func _dismiss_splash() -> void:
+	if _splash_overlay == null or not _splash_overlay.visible:
+		return
+	var tw := create_tween()
+	tw.tween_property(_splash_overlay, "modulate:a", 0.0, 0.45)
+	tw.tween_callback(func():
+		if _splash_overlay != null:
+			_splash_overlay.visible = false
+	)
 
 func _process(delta: float) -> void:
 	if _whisper_timer > 0.0:
