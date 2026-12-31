@@ -1,0 +1,14 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Exported build artifacts (large APKs/AABs)
+build/
+*.apk
+*.aab
+*.idsig
+
+# Local signing & OS files
+*.keystore
+.DS_Store
+Thumbs.db

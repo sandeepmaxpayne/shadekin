@@ -1,0 +1,50 @@
+; Engine configuration file.
+; Shadow Soul — 3D Courtyard (Godot 4.8-stable)
+
+config_version=5
+
+[application]
+
+config/name="Shadow Soul"
+config/description="Walk Kira inside a sunlit-and-moonlit 3D temple courtyard and earn the trust of Umbra—your living shadow climbing across the stone floor and up the carved wall."
+config/version="3.0.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "Mobile")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.082, 0.110, 0.180, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+GameState="*res://scripts/game_state.gd"
+AdaptiveMusic="*res://scripts/adaptive_music.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/mode=0
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=6
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/max_physics_steps_per_frame=4
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.web="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.082, 0.110, 0.180, 1)
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/positional_shadow/atlas_size=2048

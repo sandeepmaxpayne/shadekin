@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="orbGlow" cx="50%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="32%" stop-color="#d8dee9" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#050507" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="52" fill="#050507"/>
+  <!-- Floating stark monolith cubes -->
+  <polygon points="36,160 88,134 128,154 76,180" fill="#2a2b30" stroke="#4d4f58" stroke-width="2"/>
+  <polygon points="36,160 76,180 76,222 36,202" fill="#141518"/>
+  <polygon points="76,180 128,154 128,196 76,222" fill="#0c0d10"/>
+  <polygon points="154,174 198,152 224,166 180,188" fill="#2a2b30" stroke="#4d4f58" stroke-width="2"/>
+  <polygon points="154,174 180,188 180,224 154,210" fill="#141518"/>
+  <polygon points="180,188 224,166 224,202 180,224" fill="#0c0d10"/>
+  <!-- Cast sharp shadow bridge -->
+  <polygon points="88,158 182,196 164,208 68,168" fill="#0b0c0f" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Brilliant floating light orb -->
+  <circle cx="128" cy="78" r="88" fill="url(#orbGlow)"/>
+  <circle cx="128" cy="64" r="14" fill="#ffffff"/>
+  <!-- Luminous third-person soul figure -->
+  <circle cx="128" cy="108" r="12" fill="#f3f4f6"/>
+  <path d="M 110 156 L 118 124 L 138 124 L 146 156 Z" fill="#e5e7eb"/>
+</svg>
