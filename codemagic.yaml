@@ -6,14 +6,14 @@ workflows:
 
     environment:
       # Configure this group in Codemagic UI:
-      #   App settings -> Environment variables -> Group name: android_signing
+      #   App settings -> Environment variables -> Group name: Keystore
       # Add these 4 variables (mark as Secret):
       #   CM_KEYSTORE           = base64-encoded contents of your release .keystore / .jks file
       #   CM_KEYSTORE_PASSWORD  = keystore password
       #   CM_KEY_ALIAS          = key alias
       #   CM_KEY_PASSWORD       = key password
       groups:
-        - android_signing
+        - Keystore
       vars:
         GODOT_VERSION: "4.8-stable"
         GODOT_TEMPLATE_DIR: "4.8.stable"
@@ -99,7 +99,7 @@ workflows:
         script: |
           set -euo pipefail
           if [ -z "${CM_KEYSTORE:-}" ] || [ -z "${CM_KEYSTORE_PASSWORD:-}" ] || [ -z "${CM_KEY_ALIAS:-}" ] || [ -z "${CM_KEY_PASSWORD:-}" ]; then
-            echo "ERROR: Missing signing credentials in the 'android_signing' environment group."
+            echo "ERROR: Missing signing credentials in the 'Keystore' environment group."
             echo "Required: CM_KEYSTORE (base64), CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD"
             exit 1
           fi
