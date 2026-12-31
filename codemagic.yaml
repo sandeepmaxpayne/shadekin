@@ -1,7 +1,8 @@
 workflows:
   android-release-aab:
-    name: Shadekin — Signed Android App Bundle (.aab) (Godot 4.8)
-    max_build_duration: 30
+    name: Shadekin — Signed Android App Bundle (.aab) (Godot 4.8 · Mac mini M2)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
 
     environment:
       # Configure this group in Codemagic UI:
@@ -16,7 +17,9 @@ workflows:
       vars:
         GODOT_VERSION: "4.8-stable"
         GODOT_TEMPLATE_DIR: "4.8.stable"
-        GODOT_BIN: "$HOME/.local/godot/Godot_v4.8-stable_linux.x86_64"
+        GODOT_APP_DIR: "$HOME/.local/godot"
+        GODOT_BIN: "$HOME/.local/godot/Godot.app/Contents/MacOS/Godot"
+        GODOT_SUPPORT_DIR: "$HOME/Library/Application Support/Godot"
         EXPORT_PRESET: "Android"
         AAB_OUTPUT: "build/shadekin_release.aab"
       java: 21
@@ -24,7 +27,7 @@ workflows:
     cache:
       cache_paths:
         - $HOME/.local/godot
-        - $HOME/.local/share/godot/export_templates/4.8.stable
+        - $HOME/Library/Application Support/Godot/export_templates/4.8.stable
         - $HOME/.gradle/caches
 
     triggering:
@@ -36,21 +39,22 @@ workflows:
           source: true
 
     scripts:
-      - name: Install Godot 4.8-stable and Android export templates
+      - name: Install Godot 4.8-stable (macOS arm64) and Android export templates
         script: |
           set -euo pipefail
-          mkdir -p "$HOME/.local/godot" "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATE_DIR"
+          TEMPLATES_DIR="$GODOT_SUPPORT_DIR/export_templates/$GODOT_TEMPLATE_DIR"
+          mkdir -p "$GODOT_APP_DIR" "$TEMPLATES_DIR"
 
           if [ ! -x "$GODOT_BIN" ]; then
-            echo "Downloading Godot ${GODOT_VERSION}..."
+            echo "Downloading Godot ${GODOT_VERSION} (macOS arm64)..."
             curl -L --fail --retry 3 -o /tmp/godot.zip \
-              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-            unzip -oq /tmp/godot.zip -d "$HOME/.local/godot"
+              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.arm64.zip"
+            unzip -oq /tmp/godot.zip -d "$GODOT_APP_DIR"
             rm -f /tmp/godot.zip
             chmod +x "$GODOT_BIN"
           fi
 
-          if [ ! -f "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" ]; then
+          if [ ! -f "$TEMPLATES_DIR/android_source.zip" ]; then
             echo "Downloading Godot ${GODOT_VERSION} export templates..."
             curl -L --fail --retry 3 -o /tmp/templates.tpz \
               "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
@@ -59,7 +63,7 @@ workflows:
               'templates/android_release.apk' \
               'templates/android_source.zip' \
               'templates/version.txt' \
-              -d "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATE_DIR/"
+              -d "$TEMPLATES_DIR/"
             rm -f /tmp/templates.tpz
           fi
 
@@ -68,21 +72,22 @@ workflows:
       - name: Install Android Gradle build template (required for AAB)
         script: |
           set -euo pipefail
+          TEMPLATES_DIR="$GODOT_SUPPORT_DIR/export_templates/$GODOT_TEMPLATE_DIR"
           mkdir -p android/build
-          unzip -oq "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" -d android/build
+          unzip -oq "$TEMPLATES_DIR/android_source.zip" -d android/build
           echo "${GODOT_TEMPLATE_DIR}" > android/.build_version
 
       - name: Ensure Android SDK 36 and build-tools 36.1.0 are installed
         script: |
           set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
           export ANDROID_SDK_ROOT="$SDK_ROOT"
           if [ ! -d "$SDK_ROOT/build-tools/36.1.0" ] || [ ! -d "$SDK_ROOT/platforms/android-36" ]; then
-            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "build-tools;36.1.0" "platforms;android-36"
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "build-tools;36.1.0" "platforms;android-36" || true
           fi
 
-          mkdir -p "$HOME/.config/godot"
-          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<EOF
+          mkdir -p "$GODOT_SUPPORT_DIR"
+          cat > "$GODOT_SUPPORT_DIR/editor_settings-4.8.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
