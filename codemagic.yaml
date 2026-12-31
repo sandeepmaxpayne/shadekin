@@ -1,6 +1,6 @@
 workflows:
-  android-release-apk:
-    name: Shadekin — Signed Android APK (Godot 4.8)
+  android-release-aab:
+    name: Shadekin — Signed Android App Bundle (.aab) (Godot 4.8)
     max_build_duration: 30
     instance_type: linux_x2
 
@@ -19,13 +19,14 @@ workflows:
         GODOT_TEMPLATE_DIR: "4.8.stable"
         GODOT_BIN: "$HOME/.local/godot/Godot_v4.8-stable_linux.x86_64"
         EXPORT_PRESET: "Android"
-        APK_OUTPUT: "build/shadekin_release.apk"
+        AAB_OUTPUT: "build/shadekin_release.aab"
       java: 21
 
     cache:
       cache_paths:
         - $HOME/.local/godot
         - $HOME/.local/share/godot/export_templates/4.8.stable
+        - $HOME/.gradle/caches
 
     triggering:
       events:
@@ -50,7 +51,7 @@ workflows:
             chmod +x "$GODOT_BIN"
           fi
 
-          if [ ! -f "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_release.apk" ]; then
+          if [ ! -f "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" ]; then
             echo "Downloading Godot ${GODOT_VERSION} export templates..."
             curl -L --fail --retry 3 -o /tmp/templates.tpz \
               "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
@@ -65,12 +66,19 @@ workflows:
 
           "$GODOT_BIN" --version
 
-      - name: Ensure Android SDK build-tools 36.1.0 is installed
+      - name: Install Android Gradle build template (required for AAB)
+        script: |
+          set -euo pipefail
+          mkdir -p android/build
+          unzip -oq "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" -d android/build
+          echo "${GODOT_TEMPLATE_DIR}" > android/.build_version
+
+      - name: Ensure Android SDK 36 and build-tools 36.1.0 are installed
         script: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
           export ANDROID_SDK_ROOT="$SDK_ROOT"
-          if [ ! -d "$SDK_ROOT/build-tools/36.1.0" ]; then
+          if [ ! -d "$SDK_ROOT/build-tools/36.1.0" ] || [ ! -d "$SDK_ROOT/platforms/android-36" ]; then
             yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "build-tools;36.1.0" "platforms;android-36"
           fi
 
@@ -100,7 +108,7 @@ workflows:
           "$GODOT_BIN" --headless --path . --import --quit
           "$GODOT_BIN" --headless --path . -s res://tests/verify_courtyard.gd
 
-      - name: Export signed release APK
+      - name: Export signed release AAB (Google Play Store)
         script: |
           set -euo pipefail
           mkdir -p build
@@ -108,21 +116,18 @@ workflows:
           export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$CM_KEY_ALIAS"
           export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$CM_KEYSTORE_PASSWORD"
 
-          "$GODOT_BIN" --headless --path . --export-release "$EXPORT_PRESET" "$APK_OUTPUT"
+          "$GODOT_BIN" --headless --path . --export-release "$EXPORT_PRESET" "$AAB_OUTPUT"
 
-          # Verify APK signature with apksigner
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
-          APKSIGNER="$SDK_ROOT/build-tools/36.1.0/apksigner"
-          "$APKSIGNER" verify --verbose "$APK_OUTPUT"
-          ls -lh "$APK_OUTPUT"
+          # Verify AAB JAR signature
+          jarsigner -verify -verbose -certs "$AAB_OUTPUT" | tail -n 10
+          ls -lh "$AAB_OUTPUT"
 
       - name: Clean up temporary keystore
         script: |
           rm -f /tmp/release.keystore
 
     artifacts:
-      - build/*.apk
-      - build/*.idsig
+      - build/*.aab
 
     publishing:
       email:

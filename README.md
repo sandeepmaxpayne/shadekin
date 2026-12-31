@@ -26,7 +26,7 @@ Run headless tests:
 godot --headless --path . -s res://tests/verify_courtyard.gd
 ```
 
-Built Android APK:
+Built Android App Bundle (Google Play Store):
 ```
-build/shadekin.apk
+build/shadekin.aab
 ```
