@@ -1,0 +1,3269 @@
+[
+  {
+    "level": 1,
+    "code": "L01",
+    "world": 1,
+    "worldName": "Sun-Cinder Courtyard",
+    "title": "The Warm Seam",
+    "difficulty": "EASY",
+    "blockCount": 1,
+    "shiftingBlocks": 0,
+    "parTrust": 55,
+    "targetSec": 95,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_ONLY",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [],
+    "gateBlock": "B1",
+    "summary": "1 connected block (single courtyard); 0 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 2,
+    "code": "L02",
+    "world": 1,
+    "worldName": "Sun-Cinder Courtyard",
+    "title": "First Ascent",
+    "difficulty": "EASY",
+    "blockCount": 1,
+    "shiftingBlocks": 0,
+    "parTrust": 55,
+    "targetSec": 105,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_ONLY",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [],
+    "gateBlock": "B1",
+    "summary": "1 connected block (single courtyard); 0 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 3,
+    "code": "L03",
+    "world": 1,
+    "worldName": "Sun-Cinder Courtyard",
+    "title": "Twin Thresholds",
+    "difficulty": "EASY",
+    "blockCount": 1,
+    "shiftingBlocks": 0,
+    "parTrust": 56,
+    "targetSec": 115,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": true
+      }
+    ],
+    "connectors": [],
+    "gateBlock": "B1",
+    "summary": "1 connected block (single courtyard); 0 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 4,
+    "code": "L04",
+    "world": 1,
+    "worldName": "Sun-Cinder Courtyard",
+    "title": "Lantern on the Landing",
+    "difficulty": "EASY",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 56,
+    "targetSec": 105,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 1.35,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          1.35,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          2.7,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Pulley Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 5,
+    "code": "L05",
+    "world": 1,
+    "worldName": "Sun-Cinder Courtyard",
+    "title": "The Quiet Rung",
+    "difficulty": "EASY",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 56,
+    "targetSec": 115,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 1.35,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          1.35,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          2.7,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Left Stone Stair; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 6,
+    "code": "L06",
+    "world": 2,
+    "worldName": "Moonwell Galleries",
+    "title": "Moonwell Split",
+    "difficulty": "EASY",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 57,
+    "targetSec": 125,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 1.35,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          1.35,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          2.7,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Right Stone Stair; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 7,
+    "code": "L07",
+    "world": 2,
+    "worldName": "Moonwell Galleries",
+    "title": "Chime in the Shaft",
+    "difficulty": "EASY",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 57,
+    "targetSec": 135,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 1.35,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          1.35,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          2.7,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Brass Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 8,
+    "code": "L08",
+    "world": 2,
+    "worldName": "Moonwell Galleries",
+    "title": "Glare Over the Ledge",
+    "difficulty": "EASY",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 57,
+    "targetSec": 105,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 1.35,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          1.35,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          2.7,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Pulley Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 9,
+    "code": "L09",
+    "world": 2,
+    "worldName": "Moonwell Galleries",
+    "title": "Counterweight",
+    "difficulty": "MEDIUM",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 58,
+    "targetSec": 115,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 2.3,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          2.3,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          3.65,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Left Stone Stair; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 10,
+    "code": "L10",
+    "world": 2,
+    "worldName": "Moonwell Galleries",
+    "title": "Mirrored Steps",
+    "difficulty": "MEDIUM",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 58,
+    "targetSec": 125,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 1.35,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          1.35,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          2.7,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Right Stone Stair; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 11,
+    "code": "L11",
+    "world": 3,
+    "worldName": "Prismatic Sanctum",
+    "title": "Sunken Cloister",
+    "difficulty": "MEDIUM",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 58,
+    "targetSec": 135,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 1.35,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          1.35,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          2.7,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Brass Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 12,
+    "code": "L12",
+    "world": 3,
+    "worldName": "Prismatic Sanctum",
+    "title": "The Amber Bridge",
+    "difficulty": "MEDIUM",
+    "blockCount": 2,
+    "shiftingBlocks": 1,
+    "parTrust": 59,
+    "targetSec": 105,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -2.6,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -3.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -1.5,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 2.6,
+        "y": 1.35,
+        "z": 0.0,
+        "w": 5.2,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          1.8,
+          1.35,
+          0.2
+        ],
+        "wallSeal": [
+          3.7,
+          2.7,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B2",
+    "summary": "2 connected blocks via Pulley Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 13,
+    "code": "L13",
+    "world": 3,
+    "worldName": "Prismatic Sanctum",
+    "title": "Two-Tier Echo",
+    "difficulty": "MEDIUM",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 59,
+    "targetSec": 135,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Left Stone Stair, Right Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 14,
+    "code": "L14",
+    "world": 3,
+    "worldName": "Prismatic Sanctum",
+    "title": "Pendulum Hall",
+    "difficulty": "MEDIUM",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 59,
+    "targetSec": 145,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Right Stone Stair, Brass Lift; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 15,
+    "code": "L15",
+    "world": 3,
+    "worldName": "Prismatic Sanctum",
+    "title": "Broken Balustrade",
+    "difficulty": "MEDIUM",
+    "blockCount": 3,
+    "shiftingBlocks": 1,
+    "parTrust": 60,
+    "targetSec": 155,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Brass Lift, Pulley Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 16,
+    "code": "L16",
+    "world": 4,
+    "worldName": "Hollow Eclipse",
+    "title": "Triple Span",
+    "difficulty": "MEDIUM",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 60,
+    "targetSec": 125,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Pulley Lift, Left Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 17,
+    "code": "L17",
+    "world": 4,
+    "worldName": "Hollow Eclipse",
+    "title": "Eclipse Lift",
+    "difficulty": "MEDIUM",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 60,
+    "targetSec": 135,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Left Stone Stair, Right Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 18,
+    "code": "L18",
+    "world": 4,
+    "worldName": "Hollow Eclipse",
+    "title": "Veiled Gallery",
+    "difficulty": "MEDIUM",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 61,
+    "targetSec": 145,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 2.3,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          2.3,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          3.65,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 1.15,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          1.15,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          2.5,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Right Stone Stair, Brass Lift; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 19,
+    "code": "L19",
+    "world": 4,
+    "worldName": "Hollow Eclipse",
+    "title": "Ash & Brass",
+    "difficulty": "HARD",
+    "blockCount": 3,
+    "shiftingBlocks": 1,
+    "parTrust": 61,
+    "targetSec": 155,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Brass Lift, Pulley Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 20,
+    "code": "L20",
+    "world": 4,
+    "worldName": "Hollow Eclipse",
+    "title": "The Long Tether",
+    "difficulty": "HARD",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 61,
+    "targetSec": 125,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Pulley Lift, Left Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 21,
+    "code": "L21",
+    "world": 5,
+    "worldName": "Dawn Observatory",
+    "title": "Sanctum Switch",
+    "difficulty": "HARD",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 62,
+    "targetSec": 135,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Left Stone Stair, Right Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 22,
+    "code": "L22",
+    "world": 5,
+    "worldName": "Dawn Observatory",
+    "title": "Spiral Custody",
+    "difficulty": "HARD",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 62,
+    "targetSec": 145,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Right Stone Stair, Brass Lift; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 23,
+    "code": "L23",
+    "world": 5,
+    "worldName": "Dawn Observatory",
+    "title": "Cold Prism",
+    "difficulty": "HARD",
+    "blockCount": 3,
+    "shiftingBlocks": 1,
+    "parTrust": 62,
+    "targetSec": 155,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Brass Lift, Pulley Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 24,
+    "code": "L24",
+    "world": 5,
+    "worldName": "Dawn Observatory",
+    "title": "Lantern Choir",
+    "difficulty": "HARD",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 63,
+    "targetSec": 125,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Pulley Lift, Left Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 25,
+    "code": "L25",
+    "world": 5,
+    "worldName": "Dawn Observatory",
+    "title": "High Traverse",
+    "difficulty": "HARD",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 63,
+    "targetSec": 135,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Left Stone Stair, Right Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 26,
+    "code": "L26",
+    "world": 6,
+    "worldName": "Sovereign Spire",
+    "title": "Cinder Finale",
+    "difficulty": "HARD",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 63,
+    "targetSec": 145,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Right Stone Stair, Brass Lift; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 27,
+    "code": "L27",
+    "world": 6,
+    "worldName": "Sovereign Spire",
+    "title": "Vault of Shadows",
+    "difficulty": "MASTER",
+    "blockCount": 3,
+    "shiftingBlocks": 1,
+    "parTrust": 64,
+    "targetSec": 155,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 2.3,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          2.3,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          3.65,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 1.15,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          1.15,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          2.5,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Brass Lift, Pulley Lift; 1 shifting room locked by Amber Lantern light."
+  },
+  {
+    "level": 28,
+    "code": "L28",
+    "world": 6,
+    "worldName": "Sovereign Spire",
+    "title": "Crown of Soot",
+    "difficulty": "MASTER",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 64,
+    "targetSec": 125,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "LIFT_PULLEY",
+        "label": "Pulley Lift",
+        "requiresTrust": 45,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Pulley Lift, Left Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 29,
+    "code": "L29",
+    "world": 6,
+    "worldName": "Sovereign Spire",
+    "title": "Last Flicker",
+    "difficulty": "MASTER",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 64,
+    "targetSec": 135,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "DRIFT_VERTICAL",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_L",
+        "label": "Left Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": true
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Left Stone Stair, Right Stone Stair; 2 shifting rooms locked by Amber Lantern light."
+  },
+  {
+    "level": 30,
+    "code": "L30",
+    "world": 6,
+    "worldName": "Sovereign Spire",
+    "title": "Dawn Together",
+    "difficulty": "MASTER",
+    "blockCount": 3,
+    "shiftingBlocks": 2,
+    "parTrust": 65,
+    "targetSec": 145,
+    "blocks": [
+      {
+        "id": "B1",
+        "label": "Block 1",
+        "x": -5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -6.0,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          -4.1,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "ANCHORED",
+        "lightAnchored": true,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": false,
+        "hasGlare": true,
+        "hasEcho": true
+      },
+      {
+        "id": "B2",
+        "label": "Block 2",
+        "x": 0.0,
+        "y": 1.45,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          -0.8,
+          1.45,
+          0.2
+        ],
+        "wallSeal": [
+          1.1,
+          2.8,
+          -1.85
+        ],
+        "shiftMode": "FLIP_90",
+        "lightAnchored": false,
+        "gravitySeam": "WALL_90_FLIP",
+        "shojiPortal": false,
+        "hasLure": false,
+        "hasGlare": false,
+        "hasEcho": false
+      },
+      {
+        "id": "B3",
+        "label": "Block 3",
+        "x": 5.2,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 4.4,
+        "d": 4.2,
+        "wallH": 3.2,
+        "lampRail": [
+          -3.6,
+          3.6
+        ],
+        "floorPlate": [
+          4.4,
+          0.0,
+          0.2
+        ],
+        "wallSeal": [
+          6.3,
+          1.35,
+          -1.85
+        ],
+        "shiftMode": "RAIL_SLIDE",
+        "lightAnchored": false,
+        "gravitySeam": "FLOOR_TO_WALL",
+        "shojiPortal": true,
+        "hasLure": true,
+        "hasGlare": false,
+        "hasEcho": false
+      }
+    ],
+    "connectors": [
+      {
+        "id": "C1",
+        "fromBlock": "B1",
+        "toBlock": "B2",
+        "type": "STAIR_R",
+        "label": "Right Stone Stair",
+        "requiresTrust": 0,
+        "shojiAligned": false
+      },
+      {
+        "id": "C2",
+        "fromBlock": "B2",
+        "toBlock": "B3",
+        "type": "LIFT_BRASS",
+        "label": "Brass Lift",
+        "requiresTrust": 45,
+        "shojiAligned": true
+      }
+    ],
+    "gateBlock": "B3",
+    "summary": "3 connected blocks via Right Stone Stair, Brass Lift; 2 shifting rooms locked by Amber Lantern light."
+  }
+]

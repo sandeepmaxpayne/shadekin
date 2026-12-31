@@ -1,5 +1,5 @@
 # res://scripts/courtyard_hud.gd
-# Minimal floating glassmorphic HUD matching the attached Shadow Soul 3D Courtyard HTML.
+# Minimal glassmorphic HUD for Shadekin — 30-Level Shifting Sanctum.
 extends CanvasLayer
 class_name CourtyardHud
 
@@ -7,22 +7,27 @@ signal start_pressed()
 signal next_pressed()
 signal replay_pressed()
 signal reset_pressed()
+signal level_selected(level_idx: int)
 signal audio_toggled()
 signal lamp_slider_changed(x_val: float)
 signal cam_orbit_pressed(dir: int)
 signal cam_center_pressed()
 
-const COL_PANEL := Color(0.063, 0.086, 0.149, 0.80)   # rgba(16,22,38,0.80)
-const COL_LINE := Color(0.839, 0.776, 0.667, 0.28)    # warm parchment line
-const COL_AMBER := Color(0.961, 0.722, 0.337)         # #f5b856
-const COL_CREAM := Color(0.957, 0.925, 0.878)         # #f4ece0
-const COL_MUTED := Color(0.714, 0.753, 0.831)         # #b6c0d4
-const COL_TEAL := Color(0.180, 0.769, 0.714)          # #2ec4b6
-const COL_INDIGO := Color(0.655, 0.706, 1.0)          # #a7b4ff
-const COL_GREEN := Color(0.416, 0.827, 0.584)         # #6ad395
-const COL_ROSE := Color(0.910, 0.420, 0.510)          # #e86b82
+const COL_PANEL := Color(0.063, 0.086, 0.149, 0.82)
+const COL_PANEL_2 := Color(0.110, 0.149, 0.247, 0.94)
+const COL_LINE := Color(0.839, 0.776, 0.667, 0.28)
+const COL_AMBER := Color(0.961, 0.722, 0.337)
+const COL_CREAM := Color(0.957, 0.925, 0.878)
+const COL_MUTED := Color(0.714, 0.753, 0.831)
+const COL_TEAL := Color(0.180, 0.769, 0.714)
+const COL_INDIGO := Color(0.655, 0.706, 1.0)
+const COL_VIOLET := Color(0.655, 0.545, 0.980)
+const COL_GREEN := Color(0.416, 0.827, 0.584)
+const COL_ROSE := Color(0.910, 0.420, 0.510)
 
 var _kicker_lbl: Label
+var _shift_badge: Label
+var _block_dots: Label
 var _title_lbl: Label
 var _goal_lbl: Label
 var _trust_bar: ProgressBar
@@ -41,6 +46,12 @@ var _end_kicker: Label
 var _end_title: Label
 var _end_body: Label
 var _end_next_btn: Button
+
+var _levels_overlay: ColorRect
+var _levels_grid: GridContainer
+var _level_buttons: Array[Button] = []
+
+var _all_levels: Array[Dictionary] = []
 
 func _ready() -> void:
 	layer = 10
@@ -62,14 +73,58 @@ func _style_btn(b: Button, primary: bool = false) -> void:
 	var bg := COL_AMBER if primary else COL_PANEL
 	var fg := Color(0.10, 0.07, 0.02) if primary else COL_CREAM
 	var bd := Color(1.0, 0.94, 0.82, 0.85) if primary else COL_LINE
-	b.add_theme_stylebox_override("normal", _box(bg, bd, 12, 1, 14, 8))
-	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.08), COL_AMBER, 12, 1, 14, 8))
-	b.add_theme_stylebox_override("pressed", _box(bg.darkened(0.10), COL_AMBER, 12, 1, 14, 8))
+	b.add_theme_stylebox_override("normal", _box(bg, bd, 12, 1, 12, 7))
+	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.08), COL_AMBER, 12, 1, 12, 7))
+	b.add_theme_stylebox_override("pressed", _box(bg.darkened(0.10), COL_AMBER, 12, 1, 12, 7))
 	b.add_theme_color_override("font_color", fg)
 	b.add_theme_color_override("font_hover_color", fg)
 	b.add_theme_color_override("font_pressed_color", fg)
-	b.add_theme_font_size_override("font_size", 13)
-	b.custom_minimum_size = Vector2(0, 38)
+	b.add_theme_font_size_override("font_size", 12)
+	b.custom_minimum_size = Vector2(0, 36)
+
+func populate_levels(levels: Array[Dictionary]) -> void:
+	_all_levels = levels
+	if _levels_grid == null:
+		return
+	for c in _levels_grid.get_children():
+		c.queue_free()
+	_level_buttons.clear()
+	for i in range(_all_levels.size()):
+		var lvl: Dictionary = _all_levels[i]
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(158, 58)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var bc := int(lvl["block_count"])
+		var cleared := GameState.is_level_cleared(int(lvl["level"]))
+		var mark := " ✓" if cleared else ""
+		btn.text = "%s · W%d%s\n%s (%dB)" % [str(lvl["code"]), int(lvl["world"]), mark, str(lvl["title"]), bc]
+		var col := COL_GREEN if cleared else (COL_VIOLET if int(lvl["shifting_blocks"]) > 0 else COL_LINE)
+		btn.add_theme_stylebox_override("normal", _box(COL_PANEL_2, col, 11, 1, 10, 6))
+		btn.add_theme_stylebox_override("hover", _box(COL_PANEL_2.lightened(0.12), COL_AMBER, 11, 1, 10, 6))
+		btn.add_theme_stylebox_override("pressed", _box(COL_AMBER.darkened(0.55), COL_AMBER, 11, 1, 10, 6))
+		btn.add_theme_color_override("font_color", COL_CREAM)
+		btn.add_theme_font_size_override("font_size", 11)
+		var idx := i
+		btn.pressed.connect(func():
+			_levels_overlay.visible = false
+			level_selected.emit(idx)
+		)
+		_levels_grid.add_child(btn)
+		_level_buttons.append(btn)
+
+func refresh_level_badges() -> void:
+	for i in range(_level_buttons.size()):
+		if i >= _all_levels.size():
+			break
+		var lvl: Dictionary = _all_levels[i]
+		var btn: Button = _level_buttons[i]
+		var is_cur := i == GameState.room_index
+		var cleared := GameState.is_level_cleared(int(lvl["level"]))
+		var mark := " ✓" if cleared else ""
+		btn.text = "%s · W%d%s\n%s (%dB)" % [str(lvl["code"]), int(lvl["world"]), mark, str(lvl["title"]), int(lvl["block_count"])]
+		var bd := COL_AMBER if is_cur else (COL_GREEN if cleared else COL_LINE)
+		var bg := Color(0.24, 0.19, 0.10, 0.94) if is_cur else COL_PANEL_2
+		btn.add_theme_stylebox_override("normal", _box(bg, bd, 11, 2 if is_cur else 1, 10, 6))
 
 func _build_ui() -> void:
 	# === TOP HUD ===
@@ -77,35 +132,51 @@ func _build_ui() -> void:
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_left = 14
 	top_bar.offset_right = -14
-	top_bar.offset_top = 12
+	top_bar.offset_top = 10
 	top_bar.add_theme_constant_override("separation", 10)
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top_bar)
 
 	var room_pill := PanelContainer.new()
-	room_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_LINE, 14, 1, 14, 9))
+	room_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_LINE, 14, 1, 13, 8))
 	top_bar.add_child(room_pill)
 
 	var r_col := VBoxContainer.new()
 	r_col.add_theme_constant_override("separation", 2)
 	room_pill.add_child(r_col)
 
+	var kicker_row := HBoxContainer.new()
+	kicker_row.add_theme_constant_override("separation", 8)
+	r_col.add_child(kicker_row)
+
 	_kicker_lbl = Label.new()
-	_kicker_lbl.text = "CHAMBER 01 OF 03"
+	_kicker_lbl.text = "WORLD 1 · L01 OF 30"
 	_kicker_lbl.add_theme_color_override("font_color", COL_AMBER)
 	_kicker_lbl.add_theme_font_size_override("font_size", 10)
-	r_col.add_child(_kicker_lbl)
+	kicker_row.add_child(_kicker_lbl)
+
+	_block_dots = Label.new()
+	_block_dots.text = "●"
+	_block_dots.add_theme_color_override("font_color", COL_TEAL)
+	_block_dots.add_theme_font_size_override("font_size", 11)
+	kicker_row.add_child(_block_dots)
+
+	_shift_badge = Label.new()
+	_shift_badge.text = "ANCHORED"
+	_shift_badge.add_theme_color_override("font_color", COL_VIOLET)
+	_shift_badge.add_theme_font_size_override("font_size", 10)
+	kicker_row.add_child(_shift_badge)
 
 	_title_lbl = Label.new()
 	_title_lbl.text = "The Warm Seam"
 	_title_lbl.add_theme_color_override("font_color", COL_CREAM)
-	_title_lbl.add_theme_font_size_override("font_size", 15)
+	_title_lbl.add_theme_font_size_override("font_size", 14)
 	r_col.add_child(_title_lbl)
 
 	_goal_lbl = Label.new()
-	_goal_lbl.text = "Tap the floor plate for Kira, then drag the lantern."
+	_goal_lbl.text = "Step on the floor plate & swing the lantern."
 	_goal_lbl.add_theme_color_override("font_color", COL_MUTED)
-	_goal_lbl.add_theme_font_size_override("font_size", 12)
+	_goal_lbl.add_theme_font_size_override("font_size", 11)
 	r_col.add_child(_goal_lbl)
 
 	var spacer := Control.new()
@@ -114,15 +185,15 @@ func _build_ui() -> void:
 	top_bar.add_child(spacer)
 
 	var right_row := HBoxContainer.new()
-	right_row.add_theme_constant_override("separation", 8)
+	right_row.add_theme_constant_override("separation", 7)
 	top_bar.add_child(right_row)
 
 	var trust_pill := PanelContainer.new()
-	trust_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_LINE, 14, 1, 13, 8))
+	trust_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_LINE, 14, 1, 12, 7))
 	right_row.add_child(trust_pill)
 
 	var t_row := HBoxContainer.new()
-	t_row.add_theme_constant_override("separation", 9)
+	t_row.add_theme_constant_override("separation", 8)
 	t_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	trust_pill.add_child(t_row)
 
@@ -137,7 +208,7 @@ func _build_ui() -> void:
 	_trust_bar.max_value = 100
 	_trust_bar.value = 55
 	_trust_bar.show_percentage = false
-	_trust_bar.custom_minimum_size = Vector2(88, 10)
+	_trust_bar.custom_minimum_size = Vector2(78, 9)
 	_trust_bar.add_theme_stylebox_override("background", _box(Color(1, 1, 1, 0.12), Color(0, 0, 0, 0), 5, 0, 0, 0))
 	_trust_bar.add_theme_stylebox_override("fill", _box(COL_AMBER, Color(0, 0, 0, 0), 5, 0, 0, 0))
 	t_row.add_child(_trust_bar)
@@ -147,6 +218,15 @@ func _build_ui() -> void:
 	_trust_val.add_theme_color_override("font_color", COL_AMBER)
 	_trust_val.add_theme_font_size_override("font_size", 12)
 	t_row.add_child(_trust_val)
+
+	var levels_btn := Button.new()
+	levels_btn.text = "30 Levels"
+	_style_btn(levels_btn)
+	levels_btn.pressed.connect(func():
+		refresh_level_badges()
+		_levels_overlay.visible = true
+	)
+	right_row.add_child(levels_btn)
 
 	_audio_btn = Button.new()
 	_audio_btn.text = "♪ Off"
@@ -165,10 +245,10 @@ func _build_ui() -> void:
 	bot_vbox.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bot_vbox.offset_left = 14
 	bot_vbox.offset_right = -14
-	bot_vbox.offset_bottom = -12
-	bot_vbox.offset_top = -114
+	bot_vbox.offset_bottom = -10
+	bot_vbox.offset_top = -110
 	bot_vbox.alignment = BoxContainer.ALIGNMENT_END
-	bot_vbox.add_theme_constant_override("separation", 8)
+	bot_vbox.add_theme_constant_override("separation", 7)
 	bot_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bot_vbox)
 
@@ -177,7 +257,7 @@ func _build_ui() -> void:
 	bot_vbox.add_child(w_center)
 
 	_whisper_panel = PanelContainer.new()
-	_whisper_panel.add_theme_stylebox_override("panel", _box(Color(0.055, 0.071, 0.125, 0.88), Color(0.96, 0.72, 0.34, 0.38), 20, 1, 16, 7))
+	_whisper_panel.add_theme_stylebox_override("panel", _box(Color(0.055, 0.071, 0.125, 0.88), Color(0.96, 0.72, 0.34, 0.42), 20, 1, 16, 6))
 	_whisper_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	w_center.add_child(_whisper_panel)
 
@@ -194,7 +274,7 @@ func _build_ui() -> void:
 	_whisper_text = Label.new()
 	_whisper_text.text = "...Cold. Don't yank too fast."
 	_whisper_text.add_theme_color_override("font_color", COL_CREAM)
-	_whisper_text.add_theme_font_size_override("font_size", 13)
+	_whisper_text.add_theme_font_size_override("font_size", 12)
 	w_row.add_child(_whisper_text)
 
 	var c_center := CenterContainer.new()
@@ -203,7 +283,7 @@ func _build_ui() -> void:
 
 	var ctrl_panel := PanelContainer.new()
 	ctrl_panel.custom_minimum_size = Vector2(620, 0)
-	ctrl_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_LINE, 16, 1, 14, 8))
+	ctrl_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_LINE, 16, 1, 14, 7))
 	c_center.add_child(ctrl_panel)
 
 	var ctrl_row := HBoxContainer.new()
@@ -217,12 +297,12 @@ func _build_ui() -> void:
 	ctrl_row.add_child(l_lbl)
 
 	_lamp_slider = HSlider.new()
-	_lamp_slider.min_value = -4.0
-	_lamp_slider.max_value = 4.0
+	_lamp_slider.min_value = -3.6
+	_lamp_slider.max_value = 3.6
 	_lamp_slider.step = 0.02
 	_lamp_slider.value = -0.9
 	_lamp_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lamp_slider.custom_minimum_size = Vector2(180, 28)
+	_lamp_slider.custom_minimum_size = Vector2(180, 26)
 	_lamp_slider.value_changed.connect(func(v: float): lamp_slider_changed.emit(v))
 	ctrl_row.add_child(_lamp_slider)
 
@@ -230,7 +310,7 @@ func _build_ui() -> void:
 		var b := Button.new()
 		b.text = str(item[0])
 		_style_btn(b)
-		b.custom_minimum_size = Vector2(0, 34)
+		b.custom_minimum_size = Vector2(0, 32)
 		var dir := int(item[1])
 		if dir == 0:
 			b.pressed.connect(func(): cam_center_pressed.emit())
@@ -249,8 +329,8 @@ func _build_ui() -> void:
 	_intro_overlay.add_child(ic)
 
 	var icard := PanelContainer.new()
-	icard.custom_minimum_size = Vector2(460, 0)
-	icard.add_theme_stylebox_override("panel", _box(Color(0.086, 0.114, 0.184, 0.96), Color(0.96, 0.72, 0.34, 0.45), 22, 1, 30, 28))
+	icard.custom_minimum_size = Vector2(490, 0)
+	icard.add_theme_stylebox_override("panel", _box(Color(0.086, 0.114, 0.184, 0.96), Color(0.96, 0.72, 0.34, 0.45), 22, 1, 30, 26))
 	ic.add_child(icard)
 
 	var icol := VBoxContainer.new()
@@ -258,7 +338,7 @@ func _build_ui() -> void:
 	icard.add_child(icol)
 
 	var ieye := Label.new()
-	ieye.text = "INTERACTIVE 3D TEMPLE PROTOTYPE"
+	ieye.text = "30 LEVELS · 6 WORLDS · MULTI-STOREY SANCTUM"
 	ieye.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ieye.add_theme_color_override("font_color", COL_AMBER)
 	ieye.add_theme_font_size_override("font_size", 10)
@@ -272,7 +352,7 @@ func _build_ui() -> void:
 	icol.add_child(ititle)
 
 	var idesc := Label.new()
-	idesc.text = "Walk Kira inside a sunlit-and-moonlit 3D temple courtyard and earn the trust of Umbra—your living shadow climbing across the stone floor and up the carved wall."
+	idesc.text = "Traverse 30 shifting, multi-storey courtyard levels suspended above a moonlit pagoda abyss. Clear each connected block to ride brass lifts and stone stairs into the next chamber as the camera follows you."
 	idesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	idesc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	idesc.add_theme_color_override("font_color", COL_MUTED)
@@ -280,16 +360,16 @@ func _build_ui() -> void:
 	icol.add_child(idesc)
 
 	var start_btn := Button.new()
-	start_btn.text = "Enter Courtyard"
+	start_btn.text = "Enter the Sanctum"
 	_style_btn(start_btn, true)
-	start_btn.custom_minimum_size = Vector2(200, 46)
+	start_btn.custom_minimum_size = Vector2(220, 46)
 	start_btn.pressed.connect(func():
 		_intro_overlay.visible = false
 		start_pressed.emit()
 	)
 	icol.add_child(start_btn)
 
-	# === END / NEXT CHAMBER OVERLAY ===
+	# === END / NEXT LEVEL OVERLAY ===
 	_end_overlay = ColorRect.new()
 	_end_overlay.color = Color(0.047, 0.063, 0.110, 0.62)
 	_end_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -301,7 +381,7 @@ func _build_ui() -> void:
 	_end_overlay.add_child(ec)
 
 	var ecard := PanelContainer.new()
-	ecard.custom_minimum_size = Vector2(440, 0)
+	ecard.custom_minimum_size = Vector2(460, 0)
 	ecard.add_theme_stylebox_override("panel", _box(Color(0.086, 0.114, 0.184, 0.96), Color(0.96, 0.72, 0.34, 0.45), 22, 1, 28, 24))
 	ec.add_child(ecard)
 
@@ -317,7 +397,7 @@ func _build_ui() -> void:
 	ecol.add_child(_end_kicker)
 
 	_end_title = Label.new()
-	_end_title.text = "Chamber Cleared"
+	_end_title.text = "Level Cleared"
 	_end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_end_title.add_theme_color_override("font_color", COL_CREAM)
 	_end_title.add_theme_font_size_override("font_size", 26)
@@ -336,7 +416,7 @@ func _build_ui() -> void:
 	ecol.add_child(ebtns)
 
 	_end_next_btn = Button.new()
-	_end_next_btn.text = "Next Chamber →"
+	_end_next_btn.text = "Next Level →"
 	_style_btn(_end_next_btn, true)
 	_end_next_btn.pressed.connect(func():
 		_end_overlay.visible = false
@@ -352,6 +432,63 @@ func _build_ui() -> void:
 		replay_pressed.emit()
 	)
 	ebtns.add_child(rep_btn)
+
+	var map_btn := Button.new()
+	map_btn.text = "All 30"
+	_style_btn(map_btn)
+	map_btn.pressed.connect(func():
+		_end_overlay.visible = false
+		refresh_level_badges()
+		_levels_overlay.visible = true
+	)
+	ebtns.add_child(map_btn)
+
+	# === 30-LEVEL SELECTOR MODAL ===
+	_levels_overlay = ColorRect.new()
+	_levels_overlay.color = Color(0.035, 0.050, 0.095, 0.80)
+	_levels_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_levels_overlay.visible = false
+	add_child(_levels_overlay)
+
+	var lc := CenterContainer.new()
+	lc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_levels_overlay.add_child(lc)
+
+	var lcard := PanelContainer.new()
+	lcard.custom_minimum_size = Vector2(880, 420)
+	lcard.add_theme_stylebox_override("panel", _box(Color(0.075, 0.102, 0.172, 0.98), Color(0.96, 0.72, 0.34, 0.42), 20, 1, 20, 18))
+	lc.add_child(lcard)
+
+	var lcol := VBoxContainer.new()
+	lcol.add_theme_constant_override("separation", 10)
+	lcard.add_child(lcol)
+
+	var lhead := HBoxContainer.new()
+	lcol.add_child(lhead)
+
+	var ltitle := Label.new()
+	ltitle.text = "THE SHIFTING SANCTUM — 30 LEVELS (6 WORLDS)"
+	ltitle.add_theme_color_override("font_color", COL_AMBER)
+	ltitle.add_theme_font_size_override("font_size", 14)
+	ltitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lhead.add_child(ltitle)
+
+	var lclose := Button.new()
+	lclose.text = "Close ✕"
+	_style_btn(lclose)
+	lclose.pressed.connect(func(): _levels_overlay.visible = false)
+	lhead.add_child(lclose)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(836, 336)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lcol.add_child(scroll)
+
+	_levels_grid = GridContainer.new()
+	_levels_grid.columns = 5
+	_levels_grid.add_theme_constant_override("h_separation", 8)
+	_levels_grid.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(_levels_grid)
 
 	_build_splash_screen()
 
@@ -401,20 +538,18 @@ func _build_splash_screen() -> void:
 	col.add_child(s_title)
 
 	var s_sub := Label.new()
-	s_sub.text = "3D TEMPLE COURTYARD"
+	s_sub.text = "THE SHIFTING SANCTUM"
 	s_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s_sub.add_theme_color_override("font_color", COL_AMBER)
 	s_sub.add_theme_font_size_override("font_size", 12)
 	s_sub.modulate.a = 0.0
 	col.add_child(s_sub)
 
-	# Allow tapping anywhere to skip the splash immediately
 	_splash_overlay.gui_input.connect(func(ev: InputEvent):
 		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
 			_dismiss_splash()
 	)
 
-	# Smooth intro animation sequence
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(logo, "scale", Vector2.ONE, 0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -442,11 +577,20 @@ func _process(delta: float) -> void:
 		if _whisper_timer <= 0.0:
 			_whisper_panel.visible = false
 
-func set_room_header(kicker: String, title: String, goal: String, lamp_x: float) -> void:
+func set_room_header(kicker: String, title: String, goal: String, lamp_x: float, block_idx: int = 0, block_count: int = 1, shift_mode: String = "ANCHORED") -> void:
 	_kicker_lbl.text = kicker.to_upper()
 	_title_lbl.text = title
 	_goal_lbl.text = goal
 	_lamp_slider.set_value_no_signal(lamp_x)
+
+	var dots := ""
+	for i in range(block_count):
+		dots += "● " if i == block_idx else ("◉ " if i < block_idx else "○ ")
+	_block_dots.text = dots.strip_edges()
+
+	_shift_badge.text = shift_mode.replace("_", " ")
+	var scol := COL_AMBER if shift_mode == "ANCHORED" else (COL_TEAL if shift_mode == "RAIL_SLIDE" else (COL_VIOLET if shift_mode == "FLIP_90" else COL_INDIGO))
+	_shift_badge.add_theme_color_override("font_color", scol)
 
 func set_lamp_slider(x_val: float) -> void:
 	_lamp_slider.set_value_no_signal(x_val)
@@ -466,6 +610,8 @@ func show_whisper(speaker: String, text: String, duration: float = 4.6) -> void:
 		_whisper_speaker.add_theme_color_override("font_color", COL_INDIGO)
 	elif speaker == "ECHO CHIME":
 		_whisper_speaker.add_theme_color_override("font_color", COL_TEAL)
+	elif speaker == "SANCTUM":
+		_whisper_speaker.add_theme_color_override("font_color", COL_VIOLET)
 	else:
 		_whisper_speaker.add_theme_color_override("font_color", COL_AMBER)
 	_whisper_text.text = text
