@@ -2,7 +2,6 @@ workflows:
   android-release-aab:
     name: Shadekin — Signed Android App Bundle (.aab) (Godot 4.8)
     max_build_duration: 30
-    instance_type: linux_x2
 
     environment:
       # Configure this group in Codemagic UI:
