@@ -1,6 +1,6 @@
 workflows:
   android-release-apk:
-    name: Shadow Soul — Signed Android APK (Godot 4.8)
+    name: Shadekin — Signed Android APK (Godot 4.8)
     max_build_duration: 30
     instance_type: linux_x2
 
@@ -19,7 +19,7 @@ workflows:
         GODOT_TEMPLATE_DIR: "4.8.stable"
         GODOT_BIN: "$HOME/.local/godot/Godot_v4.8-stable_linux.x86_64"
         EXPORT_PRESET: "Android"
-        APK_OUTPUT: "build/shadow_soul_release.apk"
+        APK_OUTPUT: "build/shadekin_release.apk"
       java: 21
 
     cache:

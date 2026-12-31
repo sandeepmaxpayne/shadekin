@@ -265,7 +265,7 @@ func _build_ui() -> void:
 	icol.add_child(ieye)
 
 	var ititle := Label.new()
-	ititle.text = "Shadow Soul"
+	ititle.text = "Shadekin"
 	ititle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ititle.add_theme_color_override("font_color", COL_CREAM)
 	ititle.add_theme_font_size_override("font_size", 38)
@@ -393,7 +393,7 @@ func _build_splash_screen() -> void:
 	logo_wrap.add_child(logo)
 
 	var s_title := Label.new()
-	s_title.text = "SHADOW SOUL"
+	s_title.text = "SHADEKIN"
 	s_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s_title.add_theme_color_override("font_color", COL_CREAM)
 	s_title.add_theme_font_size_override("font_size", 36)

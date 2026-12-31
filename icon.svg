@@ -1,25 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <defs>
-    <radialGradient id="orbGlow" cx="50%" cy="32%" r="48%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
-      <stop offset="32%" stop-color="#d8dee9" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#050507" stop-opacity="0"/>
+    <radialGradient id="bgGlow" cx="62%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#3d3028"/>
+      <stop offset="48%" stop-color="#1d2742"/>
+      <stop offset="100%" stop-color="#0f1526"/>
+    </radialGradient>
+    <radialGradient id="amberHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff4d1" stop-opacity="0.98"/>
+      <stop offset="35%" stop-color="#f5b856" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#b46d14" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="256" height="256" rx="52" fill="#050507"/>
-  <!-- Floating stark monolith cubes -->
-  <polygon points="36,160 88,134 128,154 76,180" fill="#2a2b30" stroke="#4d4f58" stroke-width="2"/>
-  <polygon points="36,160 76,180 76,222 36,202" fill="#141518"/>
-  <polygon points="76,180 128,154 128,196 76,222" fill="#0c0d10"/>
-  <polygon points="154,174 198,152 224,166 180,188" fill="#2a2b30" stroke="#4d4f58" stroke-width="2"/>
-  <polygon points="154,174 180,188 180,224 154,210" fill="#141518"/>
-  <polygon points="180,188 224,166 224,202 180,224" fill="#0c0d10"/>
-  <!-- Cast sharp shadow bridge -->
-  <polygon points="88,158 182,196 164,208 68,168" fill="#0b0c0f" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5"/>
-  <!-- Brilliant floating light orb -->
-  <circle cx="128" cy="78" r="88" fill="url(#orbGlow)"/>
-  <circle cx="128" cy="64" r="14" fill="#ffffff"/>
-  <!-- Luminous third-person soul figure -->
-  <circle cx="128" cy="108" r="12" fill="#f3f4f6"/>
-  <path d="M 110 156 L 118 124 L 138 124 L 146 156 Z" fill="#e5e7eb"/>
+  <rect width="256" height="256" rx="54" fill="url(#bgGlow)"/>
+  <rect x="10" y="10" width="236" height="236" rx="46" fill="none" stroke="#f5b856" stroke-opacity="0.32" stroke-width="2"/>
+  <!-- Courtyard stone floor seam -->
+  <polygon points="32,190 128,154 224,190 128,224" fill="#9c8a73" opacity="0.88"/>
+  <line x1="32" y1="190" x2="128" y2="154" stroke="#f5b856" stroke-opacity="0.65" stroke-width="2.5"/>
+  <!-- Glowing overhead Amber Lantern -->
+  <circle cx="162" cy="84" r="76" fill="url(#amberHalo)"/>
+  <line x1="162" y1="18" x2="162" y2="62" stroke="#d4af67" stroke-width="3"/>
+  <circle cx="162" cy="84" r="20" fill="#ffebb0" stroke="#9e6619" stroke-width="3"/>
+  <!-- Umbra rising warmly along the left side -->
+  <path d="M 122 184 C 94 188, 66 168, 62 134 C 58 102, 74 78, 94 78 C 110 78, 120 96, 118 122 C 116 146, 120 166, 140 176 Z"
+        fill="#0e1024" stroke="#a7b4ff" stroke-opacity="0.65" stroke-width="2.5"/>
+  <!-- Umbra trusting crescent eyes -->
+  <path d="M 79 112 Q 84 106 89 112" fill="none" stroke="#ffd68a" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 97 111 Q 102 105 107 111" fill="none" stroke="#ffd68a" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Kira warm amber cloak silhouette -->
+  <path d="M 134 184 L 146 130 L 160 130 L 172 184 Z" fill="#d98434" stroke="#f8e6c6" stroke-width="1.5"/>
+  <circle cx="153" cy="118" r="10" fill="#f1cfa9"/>
+  <path d="M 142 118 Q 153 102 164 118 Z" fill="#2d3a54"/>
 </svg>
