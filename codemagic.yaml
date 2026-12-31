@@ -1,0 +1,138 @@
+workflows:
+  android-release-apk:
+    name: Shadow Soul — Signed Android APK (Godot 4.8)
+    max_build_duration: 30
+    instance_type: linux_x2
+
+    environment:
+      # Configure this group in Codemagic UI:
+      #   App settings -> Environment variables -> Group name: android_signing
+      # Add these 4 variables (mark as Secret):
+      #   CM_KEYSTORE           = base64-encoded contents of your release .keystore / .jks file
+      #   CM_KEYSTORE_PASSWORD  = keystore password
+      #   CM_KEY_ALIAS          = key alias
+      #   CM_KEY_PASSWORD       = key password
+      groups:
+        - android_signing
+      vars:
+        GODOT_VERSION: "4.8-stable"
+        GODOT_TEMPLATE_DIR: "4.8.stable"
+        GODOT_BIN: "$HOME/.local/godot/Godot_v4.8-stable_linux.x86_64"
+        EXPORT_PRESET: "Android"
+        APK_OUTPUT: "build/shadow_soul_release.apk"
+      java: 21
+
+    cache:
+      cache_paths:
+        - $HOME/.local/godot
+        - $HOME/.local/share/godot/export_templates/4.8.stable
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+
+    scripts:
+      - name: Install Godot 4.8-stable and Android export templates
+        script: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/godot" "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATE_DIR"
+
+          if [ ! -x "$GODOT_BIN" ]; then
+            echo "Downloading Godot ${GODOT_VERSION}..."
+            curl -L --fail --retry 3 -o /tmp/godot.zip \
+              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+            unzip -oq /tmp/godot.zip -d "$HOME/.local/godot"
+            rm -f /tmp/godot.zip
+            chmod +x "$GODOT_BIN"
+          fi
+
+          if [ ! -f "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_release.apk" ]; then
+            echo "Downloading Godot ${GODOT_VERSION} export templates..."
+            curl -L --fail --retry 3 -o /tmp/templates.tpz \
+              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+            unzip -jo /tmp/templates.tpz \
+              'templates/android_debug.apk' \
+              'templates/android_release.apk' \
+              'templates/android_source.zip' \
+              'templates/version.txt' \
+              -d "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATE_DIR/"
+            rm -f /tmp/templates.tpz
+          fi
+
+          "$GODOT_BIN" --version
+
+      - name: Ensure Android SDK build-tools 36.1.0 is installed
+        script: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          if [ ! -d "$SDK_ROOT/build-tools/36.1.0" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "build-tools;36.1.0" "platforms;android-36"
+          fi
+
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${SDK_ROOT}"
+          EOF
+
+      - name: Decode Android release keystore
+        script: |
+          set -euo pipefail
+          if [ -z "${CM_KEYSTORE:-}" ] || [ -z "${CM_KEYSTORE_PASSWORD:-}" ] || [ -z "${CM_KEY_ALIAS:-}" ] || [ -z "${CM_KEY_PASSWORD:-}" ]; then
+            echo "ERROR: Missing signing credentials in the 'android_signing' environment group."
+            echo "Required: CM_KEYSTORE (base64), CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD"
+            exit 1
+          fi
+          echo "$CM_KEYSTORE" | base64 --decode > /tmp/release.keystore
+          ls -lh /tmp/release.keystore
+
+      - name: Import project and run headless tests
+        script: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --import --quit
+          "$GODOT_BIN" --headless --path . -s res://tests/verify_courtyard.gd
+
+      - name: Export signed release APK
+        script: |
+          set -euo pipefail
+          mkdir -p build
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="/tmp/release.keystore"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$CM_KEY_ALIAS"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$CM_KEYSTORE_PASSWORD"
+
+          "$GODOT_BIN" --headless --path . --export-release "$EXPORT_PRESET" "$APK_OUTPUT"
+
+          # Verify APK signature with apksigner
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
+          APKSIGNER="$SDK_ROOT/build-tools/36.1.0/apksigner"
+          "$APKSIGNER" verify --verbose "$APK_OUTPUT"
+          ls -lh "$APK_OUTPUT"
+
+      - name: Clean up temporary keystore
+        script: |
+          rm -f /tmp/release.keystore
+
+    artifacts:
+      - build/*.apk
+      - build/*.idsig
+
+    publishing:
+      email:
+        recipients:
+          - sandeepmaxpayne@users.noreply.github.com
+        notify:
+          success: true
+          failure: true
+      # Uncomment when you upload a Google Play Service Account JSON to Codemagic:
+      # google_play:
+      #   credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+      #   track: internal
+      #   submit_as_draft: true
