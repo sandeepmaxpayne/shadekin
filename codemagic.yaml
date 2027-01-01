@@ -95,59 +95,131 @@ workflows:
           export/android/android_sdk_path = "${SDK_ROOT}"
           EOF
 
-      - name: Decode or generate Android release keystore
-        script: |
-          set -euo pipefail
-          mkdir -p build
-          if [ -n "${CM_KEYSTORE:-}" ] && [ -n "${CM_KEYSTORE_PASSWORD:-}" ] && [ -n "${CM_KEY_ALIAS:-}" ] && [ -n "${CM_KEY_PASSWORD:-}" ]; then
-            echo "Using existing CM_KEYSTORE from 'Keystore' group..."
-            echo "$CM_KEYSTORE" | base64 --decode > /tmp/release.keystore
-            echo "SIGN_ALIAS=$CM_KEY_ALIAS" >> "$CM_ENV"
-            echo "SIGN_STORE_PASSWORD=$CM_KEYSTORE_PASSWORD" >> "$CM_ENV"
-          elif [ -n "${SHADEKIN_KEYSTORE_PASSWORD:-}" ]; then
-            echo "Generating new release keystore (shadekin-release.jks) using SHADEKIN_KEYSTORE_PASSWORD..."
-            echo "Download build/shadekin-release.jks from the build artifacts and keep it backed up for future updates!"
-            rm -f build/shadekin-release.jks
-            keytool -genkeypair -noprompt \
-              -keystore build/shadekin-release.jks \
-              -alias shadekin \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$SHADEKIN_KEYSTORE_PASSWORD" \
-              -keypass "$SHADEKIN_KEYSTORE_PASSWORD" \
-              -dname "CN=Shadekin, OU=Games, O=Shadekin, L=Bengaluru, ST=KA, C=IN"
-            cp build/shadekin-release.jks /tmp/release.keystore
-            echo "SIGN_ALIAS=shadekin" >> "$CM_ENV"
-            echo "SIGN_STORE_PASSWORD=$SHADEKIN_KEYSTORE_PASSWORD" >> "$CM_ENV"
-          else
-            echo "ERROR: Missing signing credentials in the 'Keystore' environment group."
-            echo "Provide either SHADEKIN_KEYSTORE_PASSWORD or all 4: CM_KEYSTORE, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD"
-            exit 1
-          fi
-          ls -lh /tmp/release.keystore
-
       - name: Import project and run headless tests
         script: |
           set -euo pipefail
           "$GODOT_BIN" --headless --path . --import --quit
           "$GODOT_BIN" --headless --path . -s res://tests/verify_courtyard.gd
 
-      - name: Export signed release AAB (Google Play Store)
+      - name: Decode, verify keystore, and export signed release AAB
         script: |
           set -euo pipefail
           mkdir -p build
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="/tmp/release.keystore"
-          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${SIGN_ALIAS}"
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${SIGN_STORE_PASSWORD}"
+          KEYSTORE_TMP="/tmp/release.keystore"
+          EXPECTED_SHA1="ED:13:13:7E:11:40:6F:77:7E:D0:51:FC:80:45:4E:0B:27:74:A1:7F"
+          trap 'rm -f "$KEYSTORE_TMP"' EXIT
+
+          echo "Keystore group presence (names only, never values):"
+          [ -n "${CM_KEYSTORE:-}" ] && echo "  CM_KEYSTORE=SET" || echo "  CM_KEYSTORE=UNSET"
+          [ -n "${CM_KEYSTORE_PASSWORD:-}" ] && echo "  CM_KEYSTORE_PASSWORD=SET" || echo "  CM_KEYSTORE_PASSWORD=UNSET"
+          [ -n "${CM_KEY_PASSWORD:-}" ] && echo "  CM_KEY_PASSWORD=SET" || echo "  CM_KEY_PASSWORD=UNSET"
+          [ -n "${CM_KEY_ALIAS:-}" ] && echo "  CM_KEY_ALIAS=SET" || echo "  CM_KEY_ALIAS=UNSET"
+          [ -n "${SHADEKIN_KEYSTORE_PASSWORD:-}" ] && echo "  SHADEKIN_KEYSTORE_PASSWORD=SET" || echo "  SHADEKIN_KEYSTORE_PASSWORD=UNSET"
+
+          SIGN_ALIAS=""
+          SIGN_PASS=""
+
+          if [ -n "${CM_KEYSTORE:-}" ]; then
+            echo "Decoding CM_KEYSTORE (stripping whitespace/newlines)..."
+            python3 - <<'PY'
+          import base64, os, re
+          raw = re.sub(r"\s+", "", os.environ["CM_KEYSTORE"])
+          # Fix missing base64 padding if copy-paste clipped '='
+          pad = (-len(raw)) % 4
+          if pad:
+              raw += "=" * pad
+          try:
+              data = base64.b64decode(raw, validate=False)
+          except Exception as e:
+              raise SystemExit(f"ERROR: CM_KEYSTORE is not valid base64: {e}")
+          with open("/tmp/release.keystore", "wb") as f:
+              f.write(data)
+          hdr = data[:4].hex() if len(data) >= 4 else ""
+          is_p12 = len(data) > 0 and data[0] == 0x30
+          is_jks = hdr == "feedfeed"
+          print(f"DECODED_BYTES={len(data)} HEADER={hdr} IS_PKCS12={is_p12} IS_JKS={is_jks}")
+          if not (is_p12 or is_jks):
+              print("WARNING: Decoded bytes do not start with a PKCS12 (0x30) or JKS (feedfeed) header!")
+          PY
+
+            # Try candidate passwords using keytool -storepass:env (no secrets printed or passed via argv)
+            try_pass() {
+              local label="$1"
+              local val="$2"
+              [ -z "$val" ] && return 1
+              export CAND_PASS="$val"
+              if OUT=$(keytool -list -v -keystore "$KEYSTORE_TMP" -storepass:env CAND_PASS 2>/dev/null); then
+                local found_alias
+                found_alias=$(printf "%s\n" "$OUT" | awk -F': ' '/^Alias name:/{print $2; exit}')
+                local found_sha1
+                found_sha1=$(printf "%s\n" "$OUT" | awk '/SHA1:/{for(i=1;i<=NF;i++) if($i=="SHA1:") print $(i+1); exit}')
+                echo "MATCHED_PWD_VAR=$label"
+                echo "MATCHED_ALIAS=$found_alias"
+                echo "KEYSTORE_SHA1=$found_sha1"
+                if [ -n "${CM_KEY_ALIAS:-}" ] && [ "${CM_KEY_ALIAS}" != "$found_alias" ]; then
+                  echo "NOTE: CM_KEY_ALIAS differed from actual alias in keystore; using actual alias '$found_alias'."
+                fi
+                if [ -n "$found_sha1" ] && [ "$found_sha1" != "$EXPECTED_SHA1" ]; then
+                  echo "ERROR: Keystore SHA1 ($found_sha1) does not match Play Console expected SHA1 ($EXPECTED_SHA1)!"
+                  echo "Make sure CM_KEYSTORE is base64-encoded from shadekin_6_artifacts.zip (v1.0.0)."
+                  unset CAND_PASS
+                  exit 1
+                fi
+                SIGN_ALIAS="$found_alias"
+                SIGN_PASS="$val"
+                unset CAND_PASS
+                return 0
+              fi
+              unset CAND_PASS
+              return 1
+            }
+
+            TRIM_CM_KS=$(printf "%s" "${CM_KEYSTORE_PASSWORD:-}" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            TRIM_CM_KEY=$(printf "%s" "${CM_KEY_PASSWORD:-}" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            TRIM_SHADEKIN=$(printf "%s" "${SHADEKIN_KEYSTORE_PASSWORD:-}" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+
+            try_pass "CM_KEYSTORE_PASSWORD" "${CM_KEYSTORE_PASSWORD:-}" \
+              || try_pass "CM_KEYSTORE_PASSWORD_TRIMMED" "$TRIM_CM_KS" \
+              || try_pass "SHADEKIN_KEYSTORE_PASSWORD" "${SHADEKIN_KEYSTORE_PASSWORD:-}" \
+              || try_pass "SHADEKIN_KEYSTORE_PASSWORD_TRIMMED" "$TRIM_SHADEKIN" \
+              || try_pass "CM_KEY_PASSWORD" "${CM_KEY_PASSWORD:-}" \
+              || try_pass "CM_KEY_PASSWORD_TRIMMED" "$TRIM_CM_KEY" \
+              || true
+
+            if [ -z "$SIGN_PASS" ]; then
+              echo "ERROR: None of the configured passwords opened the decoded CM_KEYSTORE."
+              echo "Checking raw keytool error reason (no secrets printed):"
+              CAND_PASS="wrong_probe" keytool -list -keystore "$KEYSTORE_TMP" -storepass:env CAND_PASS 2>&1 | head -n 5 || true
+              exit 1
+            fi
+          elif [ -n "${SHADEKIN_KEYSTORE_PASSWORD:-}" ]; then
+            echo "WARNING: CM_KEYSTORE is not set. Generating a new keystore (will NOT match an existing Play Console upload key!)."
+            rm -f build/shadekin-release.jks
+            keytool -genkeypair -noprompt \
+              -keystore build/shadekin-release.jks \
+              -alias shadekin \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass:env SHADEKIN_KEYSTORE_PASSWORD \
+              -keypass:env SHADEKIN_KEYSTORE_PASSWORD \
+              -dname "CN=Shadekin, OU=Games, O=Shadekin, L=Bengaluru, ST=KA, C=IN"
+            cp build/shadekin-release.jks "$KEYSTORE_TMP"
+            SIGN_ALIAS="shadekin"
+            SIGN_PASS="$SHADEKIN_KEYSTORE_PASSWORD"
+          else
+            echo "ERROR: Missing signing credentials in the 'Keystore' environment group."
+            exit 1
+          fi
+
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$KEYSTORE_TMP"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$SIGN_ALIAS"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$SIGN_PASS"
 
           "$GODOT_BIN" --headless --path . --export-release "$EXPORT_PRESET" "$AAB_OUTPUT"
 
-          # Verify AAB JAR signature
-          jarsigner -verify -verbose -certs "$AAB_OUTPUT" | tail -n 10
+          # Verify AAB JAR signature & print public SHA1
+          jarsigner -verify -verbose -certs "$AAB_OUTPUT" | tail -n 8
+          keytool -printcert -jarfile "$AAB_OUTPUT" | grep -E "Owner:|SHA1:|SHA256:" || true
           ls -lh "$AAB_OUTPUT"
-
-      - name: Clean up temporary keystore
-        script: |
-          rm -f /tmp/release.keystore
 
     artifacts:
       - build/*.aab
