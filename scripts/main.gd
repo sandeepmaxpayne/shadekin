@@ -120,6 +120,9 @@ var _exit_walk_t: float = 0.0
 var _exit_walk_dur: float = 1.55
 var _exit_walk_start: Vector3 = Vector3.ZERO
 var _exit_pending_modal: Dictionary = {}
+var _teleport_beam: Node3D = null
+var _teleporting: bool = false
+var _fast_respawn: bool = false
 
 var _dragging_mode: String = ""
 var _last_ptr: Vector2 = Vector2.ZERO
@@ -977,6 +980,12 @@ func _build_actors() -> void:
 	_trans_platform = _add_box(_level_root, Vector3.ZERO, Vector3(2.2, 0.18, 1.8), _mat(Color(0.84, 0.62, 0.28), 0.28, 0.78, Color(0.96, 0.72, 0.34), 1.1))
 	_trans_platform.visible = false
 
+	var tb_scene := load("res://scenes/teleport_beam.tscn") as PackedScene
+	if tb_scene != null:
+		_teleport_beam = tb_scene.instantiate() as Node3D
+		_teleport_beam.visible = false
+		_level_root.add_child(_teleport_beam)
+
 func _activate_block(idx: int, snap_camera: bool = false) -> void:
 	_block_idx = clampi(idx, 0, _block_nodes.size() - 1)
 	GameState.block_index = _block_idx
@@ -1168,7 +1177,7 @@ func _start_block_transition(next_idx: int) -> void:
 	_whisper("SANCTUM", "Moving via %s → %s!" % [_trans_conn_label, str(to_rec["data"]["label"])], 3.2)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _started or _on_home or _transitioning:
+	if not _started or _on_home or _transitioning or _teleporting or _exit_walking:
 		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
@@ -1310,15 +1319,30 @@ func _process(delta: float) -> void:
 		_cam_target_dist = 11.6
 		if _exit_walk_t >= _exit_walk_dur:
 			_exit_walking = false
-			if not _exit_pending_modal.is_empty():
-				_hud.show_end_modal(
-					str(_exit_pending_modal.get("kicker", "")),
-					str(_exit_pending_modal.get("title", "")),
-					str(_exit_pending_modal.get("body", "")),
-					str(_exit_pending_modal.get("next_label", "Next Level →")),
-					bool(_exit_pending_modal.get("show_daily", false))
+			var pending := _exit_pending_modal.duplicate()
+			_exit_pending_modal = {}
+			if _teleport_beam != null and _cur_block_node != null:
+				_teleporting = true
+				_reparent_actor(_teleport_beam, _cur_block_node, Vector3(0.0, 0.0, CourtyardData.WALL_Z + 0.34))
+				_teleport_beam.call("play_teleport_out", _kira, _umbra, func():
+					_teleporting = false
+					if not pending.is_empty():
+						_hud.show_end_modal(
+							str(pending.get("kicker", "")),
+							str(pending.get("title", "")),
+							str(pending.get("body", "")),
+							str(pending.get("next_label", "Next Level →")),
+							bool(pending.get("show_daily", false))
+						)
 				)
-				_exit_pending_modal = {}
+			elif not pending.is_empty():
+				_hud.show_end_modal(
+					str(pending.get("kicker", "")),
+					str(pending.get("title", "")),
+					str(pending.get("body", "")),
+					str(pending.get("next_label", "Next Level →")),
+					bool(pending.get("show_daily", false))
+				)
 	elif _transitioning:
 		_trans_time += delta
 		var raw_t := clampf(_trans_time / _trans_duration, 0.0, 1.0)

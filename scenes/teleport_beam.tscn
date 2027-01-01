@@ -1,0 +1,64 @@
+[gd_scene load_steps=6 format=3 uid="uid://teleport_beam_shadekin"]
+
+[ext_resource type="Script" path="res://scripts/teleport_beam.gd" id="1_tb"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_beam"]
+top_radius = 0.6
+bottom_radius = 0.9
+height = 8.0
+radial_segments = 24
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring_low"]
+inner_radius = 0.86
+outer_radius = 0.94
+rings = 24
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring_mid"]
+inner_radius = 0.72
+outer_radius = 0.79
+rings = 24
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring_high"]
+inner_radius = 0.58
+outer_radius = 0.64
+rings = 24
+ring_segments = 8
+
+[sub_resource type="QuadMesh" id="QuadMesh_ripple"]
+size = Vector2(2.2, 2.2)
+
+[node name="TeleportBeam" type="Node3D"]
+script = ExtResource("1_tb")
+
+[node name="BeamCylinder" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.0, 0)
+mesh = SubResource("CylinderMesh_beam")
+
+[node name="RuneRings" type="Node3D" parent="."]
+
+[node name="RingLow" type="MeshInstance3D" parent="RuneRings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("TorusMesh_ring_low")
+
+[node name="RingMid" type="MeshInstance3D" parent="RuneRings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("TorusMesh_ring_mid")
+
+[node name="RingHigh" type="MeshInstance3D" parent="RuneRings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
+mesh = SubResource("TorusMesh_ring_high")
+
+[node name="FloorRipple" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, 0, 0.02, 0)
+mesh = SubResource("QuadMesh_ripple")
+
+[node name="ArrivalParticles" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 28
+lifetime = 0.6
+one_shot = true
+explosiveness = 0.65
