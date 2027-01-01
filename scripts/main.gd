@@ -87,6 +87,7 @@ var _trans_to_world: Vector3 = Vector3.ZERO
 var _trans_conn_label: String = ""
 var _trans_conn_type: String = ""
 var _trans_roll_deg: float = 0.0
+var _trans_bow_vec: Vector3 = Vector3.ZERO
 var _trans_platform: MeshInstance3D
 
 var _lamp_x: float = -1.0
@@ -634,6 +635,23 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 		echo_n.add_child(elight)
 		root.add_child(echo_n)
 
+	# Soft atmospheric depth-fade shroud shown on non-active outer floors (e.g. B2–B5 in L50)
+	var shroud_mat := StandardMaterial3D.new()
+	shroud_mat.albedo_color = Color(0.05, 0.06, 0.12, 0.54)
+	shroud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shroud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shroud_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	shroud_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	var depth_shroud := MeshInstance3D.new()
+	var shm := BoxMesh.new()
+	shm.size = Vector3(CourtyardData.BLOCK_W + 1.6, CourtyardData.WALL_H + 1.8, CourtyardData.BLOCK_D + 1.6)
+	depth_shroud.mesh = shm
+	depth_shroud.position = Vector3(0.0, 1.85, -0.35)
+	depth_shroud.material_override = shroud_mat
+	depth_shroud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	depth_shroud.visible = (idx != 0)
+	root.add_child(depth_shroud)
+
 	return {
 		"data": b,
 		"root": root,
@@ -658,9 +676,11 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 		"glare_twin_node": glare_twin_n,
 		"hazard_node": hazard_n,
 		"echo_node": echo_n,
+		"sign_lbl": sign_lbl,
+		"depth_shroud": depth_shroud,
 	}
 
-func _build_connector(conn: Dictionary, from_rec: Dictionary, to_rec: Dictionary, pal: Dictionary) -> Dictionary:
+func _build_connector(conn: Dictionary, from_rec: Dictionary, to_rec: Dictionary, _pal: Dictionary) -> Dictionary:
 	var p1: Vector3 = from_rec["base_origin"]
 	var p2: Vector3 = to_rec["base_origin"]
 	var ctype := str(conn["type"])
@@ -670,36 +690,59 @@ func _build_connector(conn: Dictionary, from_rec: Dictionary, to_rec: Dictionary
 	var c_root := Node3D.new()
 	_level_root.add_child(c_root)
 
-	var mat_col: Color = Color(0.92, 0.42, 0.52) if is_inverted else (Color(0.18, 0.77, 0.71) if is_lift else pal["accent"])
-	var mat := _mat(Color(0.42, 0.36, 0.30), 0.6, 0.35, mat_col, 0.50 if is_inverted else 0.35)
-	var rail_mat := _mat(Color(0.84, 0.64, 0.28), 0.3, 0.8, mat_col, 0.42 if is_inverted else 0.28)
+	# Match the temple palette: weathered slate/obsidian stone steps + warm brass/amber edge trim
+	var mat := _mat(Color(0.22, 0.23, 0.28), 0.72, 0.18, Color(0.16, 0.18, 0.24), 0.08)
+	var brass_col := Color(0.84, 0.62, 0.28)
+	var rail_mat := _mat(brass_col, 0.32, 0.78, brass_col, 0.14)
 
-	# Outer inverted stairs bow outward in +Z so players see them clearly around the Infinity Castle shaft!
-	var bow_z := 4.4 if is_inverted else 0.0
+	# Snap stairs strictly to the exterior back-left or back-right corners (never the foreground +Z)
+	var delta := p2 - p1
+	var is_vertical := absf(delta.y) >= absf(delta.x)
+	var start_anchor: Vector3
+	var end_anchor: Vector3
+	var bow_vec: Vector3
+	if is_vertical or is_inverted:
+		var side_sign: float = -1.0 if (p1.x + p2.x) < -0.2 else (1.0 if (p1.x + p2.x) > 0.2 else (-1.0 if int(from_rec["idx"]) % 2 == 0 else 1.0))
+		var edge_x: float = side_sign * (CourtyardData.BLOCK_W * 0.5 + 0.95)
+		var edge_z: float = CourtyardData.WALL_Z - 1.15
+		start_anchor = p1 + Vector3(edge_x, 0.0, edge_z)
+		end_anchor = p2 + Vector3(edge_x, 0.0, edge_z)
+		bow_vec = Vector3(side_sign * 0.95, 0.0, -0.75)
+	else:
+		var dir_x: float = signf(delta.x) if absf(delta.x) > 0.01 else 1.0
+		var edge_z: float = CourtyardData.WALL_Z - 0.95
+		start_anchor = p1 + Vector3(dir_x * (CourtyardData.BLOCK_W * 0.5 + 0.35), 0.0, edge_z)
+		end_anchor = p2 + Vector3(-dir_x * (CourtyardData.BLOCK_W * 0.5 + 0.35), 0.0, edge_z)
+		bow_vec = Vector3(0.0, 0.0, -0.65)
+
 	var steps := 12 if is_inverted else 10
 	for i in range(steps):
 		var t := float(i + 0.5) / float(steps)
-		var arc := sin(t * PI) * bow_z
-		var pos := p1.lerp(p2, t) + Vector3(0.0, -0.05, arc)
-		var step_w := 1.45 if is_lift else 1.85
-		var step_h := 0.14 if is_lift else 0.22
-		var mi := _add_box(c_root, pos, Vector3(step_w, step_h, 0.75 if is_lift else 1.15), mat)
+		var arc := sin(t * PI)
+		var pos := start_anchor.lerp(end_anchor, t) + bow_vec * arc + Vector3(0.0, -0.05, 0.0)
+		var step_w := 1.35 if is_lift else 1.75
+		var step_h := 0.14 if is_lift else 0.20
+		var step_d := 0.72 if is_lift else 1.02
+		var mi := _add_box(c_root, pos, Vector3(step_w, step_h, step_d), mat)
+		var trim := _add_box(c_root, pos + Vector3(0.0, step_h * 0.5 + 0.015, step_d * 0.42), Vector3(step_w + 0.06, 0.04, 0.10), rail_mat)
 		if is_lift:
-			mi.visible = (i == 0 or i == steps - 1)
+			var show_lift_step := (i == 0 or i == steps - 1)
+			mi.visible = show_lift_step
+			trim.visible = show_lift_step
 
-	var mid := (p1 + p2) * 0.5 + Vector3(0.0, 0.15, bow_z * 0.72)
-	var dist := p1.distance_to(p2)
-	var guide := _add_box(c_root, mid, Vector3(dist, 0.09, 0.14), rail_mat)
-	guide.look_at(p2 + Vector3(0.0, 0.15, 0.0), Vector3.UP)
-	guide.rotate_object_local(Vector3.UP, PI * 0.5)
+	# No floating guide/connecting line between floors (kept invisible per user request)
 
+	var mid := start_anchor.lerp(end_anchor, 0.5) + bow_vec * 0.85
 	var lbl := Label3D.new()
-	lbl.position = mid + Vector3(0.0, 0.90, 0.5)
+	lbl.position = mid + Vector3(0.0, 0.95, 0.0)
 	lbl.text = str(conn["label"])
-	lbl.font_size = 30
-	lbl.pixel_size = 0.006
+	lbl.font_size = 28
+	lbl.pixel_size = 0.0055
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.modulate = mat_col
+	lbl.modulate = Color(0.45, 0.94, 0.88)
+	lbl.outline_modulate = Color(0.05, 0.07, 0.12, 0.9)
+	lbl.outline_size = 6
+	lbl.visible = false
 	c_root.add_child(lbl)
 
 	return {
@@ -707,6 +750,10 @@ func _build_connector(conn: Dictionary, from_rec: Dictionary, to_rec: Dictionary
 		"root": c_root,
 		"mat": mat,
 		"rail_mat": rail_mat,
+		"lbl": lbl,
+		"start_anchor": start_anchor,
+		"end_anchor": end_anchor,
+		"bow_vec": bow_vec,
 		"from_id": str(conn["from_block"]),
 		"to_id": str(conn["to_block"]),
 		"inverted_outer": is_inverted,
@@ -886,16 +933,51 @@ func _activate_block(idx: int, snap_camera: bool = false) -> void:
 	GameState.block_index = _block_idx
 
 	for i in range(_block_nodes.size()):
-		var ll: SpotLight3D = _block_nodes[i]["lamp_light"]
-		ll.shadow_enabled = (i == _block_idx)
-		ll.light_energy = 12.5 if i == _block_idx else 4.2
-		var lc_cone: MeshInstance3D = _block_nodes[i]["lamp_cone"]
+		var is_active: bool = (i == _block_idx)
+		var b_rec: Dictionary = _block_nodes[i]
+		var ll: SpotLight3D = b_rec["lamp_light"]
+		ll.shadow_enabled = is_active
+		ll.light_energy = 12.5 if is_active else 2.4
+		var lc_cone: MeshInstance3D = b_rec["lamp_cone"]
 		if lc_cone != null and lc_cone.material_override is StandardMaterial3D:
-			(lc_cone.material_override as StandardMaterial3D).albedo_color.a = 0.22 if i == _block_idx else 0.08
+			(lc_cone.material_override as StandardMaterial3D).albedo_color.a = 0.22 if is_active else 0.04
+		var shroud: MeshInstance3D = b_rec.get("depth_shroud", null)
+		if shroud != null:
+			shroud.visible = not is_active
+		var b_sign: Label3D = b_rec.get("sign_lbl", null)
+		if b_sign != null:
+			b_sign.modulate.a = 1.0 if is_active else 0.25
+		var b_rune: MeshInstance3D = b_rec.get("sw_body_rune", null)
+		if b_rune != null:
+			b_rune.visible = is_active
+		var s_rune: MeshInstance3D = b_rec.get("sw_shadow_rune", null)
+		if s_rune != null:
+			s_rune.visible = is_active
 
 	var rec: Dictionary = _block_nodes[_block_idx]
 	_cur_block = rec["data"]
 	_cur_block_node = rec["root"]
+
+	# Show only the label & subtle teal edge glow on the next active connector leaving this block
+	var active_id := str(_cur_block["id"])
+	for c_rec in _connector_nodes:
+		var is_next_conn: bool = (str(c_rec["from_id"]) == active_id)
+		var c_lbl: Label3D = c_rec.get("lbl", null)
+		if c_lbl != null:
+			c_lbl.visible = is_next_conn
+		var r_mat: StandardMaterial3D = c_rec.get("rail_mat", null)
+		if r_mat != null:
+			if is_next_conn:
+				r_mat.albedo_color = Color(0.24, 0.86, 0.80)
+				r_mat.emission = Color(0.18, 0.77, 0.71)
+				r_mat.emission_energy_multiplier = 0.95
+			else:
+				r_mat.albedo_color = Color(0.84, 0.62, 0.28)
+				r_mat.emission = Color(0.84, 0.62, 0.28)
+				r_mat.emission_energy_multiplier = 0.14
+		var m_mat: StandardMaterial3D = c_rec.get("mat", null)
+		if m_mat != null:
+			m_mat.emission_energy_multiplier = 0.16 if is_next_conn else 0.06
 
 	_lamp_pivot = rec["lamp_pivot"]
 	_lamp_orb = rec["lamp_orb"]
@@ -992,15 +1074,28 @@ func _start_block_transition(next_idx: int) -> void:
 	_trans_conn_label = "Shifting Bridge"
 	_trans_conn_type = "STAIR_L"
 	_trans_roll_deg = 0.0
+	_trans_bow_vec = Vector3(0.0, 0.0, -0.75)
 	var from_id := str(from_rec["data"]["id"])
 	var to_id := str(to_rec["data"]["id"])
 	for c_rec in _connector_nodes:
+		var c_lbl: Label3D = c_rec.get("lbl", null)
+		if c_lbl != null:
+			c_lbl.visible = false
 		if str(c_rec["from_id"]) == from_id and str(c_rec["to_id"]) == to_id:
 			_trans_conn_label = str(c_rec["data"]["label"])
 			_trans_conn_type = str(c_rec["data"]["type"])
 			_trans_roll_deg = float(c_rec.get("roll_deg", 0.0)) if bool(c_rec.get("inverted_outer", false)) else 0.0
-			c_rec["rail_mat"].emission_energy_multiplier = 2.6
-			c_rec["mat"].emission_energy_multiplier = 1.4
+			_trans_from_world = c_rec.get("start_anchor", _trans_from_world)
+			_trans_to_world = c_rec.get("end_anchor", _trans_to_world)
+			_trans_bow_vec = c_rec.get("bow_vec", Vector3(0.0, 0.0, -0.75))
+			var r_mat: StandardMaterial3D = c_rec.get("rail_mat", null)
+			if r_mat != null:
+				r_mat.albedo_color = Color(0.24, 0.86, 0.80)
+				r_mat.emission = Color(0.18, 0.77, 0.71)
+				r_mat.emission_energy_multiplier = 1.9
+			var m_mat: StandardMaterial3D = c_rec.get("mat", null)
+			if m_mat != null:
+				m_mat.emission_energy_multiplier = 0.55
 
 	_trans_duration = 2.05 if _trans_conn_type == "OUTER_INVERTED_STAIR" else 1.65
 
@@ -1143,8 +1238,7 @@ func _process(delta: float) -> void:
 		var ease_t := raw_t * raw_t * (3.0 - 2.0 * raw_t)
 		var is_inv := _trans_conn_type == "OUTER_INVERTED_STAIR"
 		var arc_y := sin(raw_t * PI) * (1.3 if _trans_conn_type.begins_with("LIFT") else 0.85)
-		var bow_z := sin(raw_t * PI) * (4.4 if is_inv else 0.0)
-		var mover_pos := _trans_from_world.lerp(_trans_to_world, ease_t) + Vector3(0.0, arc_y, bow_z)
+		var mover_pos := _trans_from_world.lerp(_trans_to_world, ease_t) + _trans_bow_vec * sin(raw_t * PI) + Vector3(0.0, arc_y, 0.0)
 		_kira.position = mover_pos
 		_kira.rotation.y = atan2(_trans_to_world.x - _trans_from_world.x, _trans_to_world.z - _trans_from_world.z)
 		_umbra.position = mover_pos + Vector3(-0.45, 0.65 + sin(_sim_time * 8.0) * 0.15, -0.35)
