@@ -5,13 +5,12 @@ workflows:
     instance_type: mac_mini_m2
 
     environment:
-      # Configure this group in Codemagic UI:
-      #   App settings -> Environment variables -> Group name: Keystore
-      # Add these 4 variables (mark as Secret):
-      #   CM_KEYSTORE           = base64-encoded contents of your release .keystore / .jks file
-      #   CM_KEYSTORE_PASSWORD  = keystore password
-      #   CM_KEY_ALIAS          = key alias
-      #   CM_KEY_PASSWORD       = key password
+      # Fetches the uploaded Android keystore directly from:
+      #   Team settings -> codemagic.yaml settings -> Code signing identities -> Android keystores
+      # Codemagic automatically populates:
+      #   CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
+      android_signing:
+        - shadekin_upload_key
       groups:
         - Keystore
       vars:
@@ -101,118 +100,61 @@ workflows:
           "$GODOT_BIN" --headless --path . --import --quit
           "$GODOT_BIN" --headless --path . -s res://tests/verify_courtyard.gd
 
-      - name: Decode, verify keystore, and export signed release AAB
+      - name: Verify keystore and export signed release AAB
         script: |
           set -euo pipefail
           mkdir -p build
           KEYSTORE_TMP="/tmp/release.keystore"
+          KEYSTORE_USE=""
           EXPECTED_SHA1="ED:13:13:7E:11:40:6F:77:7E:D0:51:FC:80:45:4E:0B:27:74:A1:7F"
           trap 'rm -f "$KEYSTORE_TMP"' EXIT
 
-          echo "Keystore group presence (names only, never values):"
+          echo "Signing env presence (names only, never values):"
+          [ -n "${CM_KEYSTORE_PATH:-}" ] && echo "  CM_KEYSTORE_PATH=SET" || echo "  CM_KEYSTORE_PATH=UNSET"
           [ -n "${CM_KEYSTORE:-}" ] && echo "  CM_KEYSTORE=SET" || echo "  CM_KEYSTORE=UNSET"
           [ -n "${CM_KEYSTORE_PASSWORD:-}" ] && echo "  CM_KEYSTORE_PASSWORD=SET" || echo "  CM_KEYSTORE_PASSWORD=UNSET"
           [ -n "${CM_KEY_PASSWORD:-}" ] && echo "  CM_KEY_PASSWORD=SET" || echo "  CM_KEY_PASSWORD=UNSET"
           [ -n "${CM_KEY_ALIAS:-}" ] && echo "  CM_KEY_ALIAS=SET" || echo "  CM_KEY_ALIAS=UNSET"
-          [ -n "${SHADEKIN_KEYSTORE_PASSWORD:-}" ] && echo "  SHADEKIN_KEYSTORE_PASSWORD=SET" || echo "  SHADEKIN_KEYSTORE_PASSWORD=UNSET"
 
-          SIGN_ALIAS=""
-          SIGN_PASS=""
-
-          if [ -n "${CM_KEYSTORE:-}" ]; then
+          if [ -n "${CM_KEYSTORE_PATH:-}" ] && [ -f "${CM_KEYSTORE_PATH}" ]; then
+            echo "Using keystore directly from Codemagic global android_signing (CM_KEYSTORE_PATH)."
+            KEYSTORE_USE="${CM_KEYSTORE_PATH}"
+            ls -lh "$KEYSTORE_USE"
+          elif [ -n "${CM_KEYSTORE:-}" ]; then
             echo "Decoding CM_KEYSTORE (stripping whitespace/newlines)..."
             python3 - <<'PY'
           import base64, os, re
           raw = re.sub(r"\s+", "", os.environ["CM_KEYSTORE"])
-          # Fix missing base64 padding if copy-paste clipped '='
           pad = (-len(raw)) % 4
           if pad:
               raw += "=" * pad
-          try:
-              data = base64.b64decode(raw, validate=False)
-          except Exception as e:
-              raise SystemExit(f"ERROR: CM_KEYSTORE is not valid base64: {e}")
+          data = base64.b64decode(raw, validate=False)
           with open("/tmp/release.keystore", "wb") as f:
               f.write(data)
-          hdr = data[:4].hex() if len(data) >= 4 else ""
-          is_p12 = len(data) > 0 and data[0] == 0x30
-          is_jks = hdr == "feedfeed"
-          print(f"DECODED_BYTES={len(data)} HEADER={hdr} IS_PKCS12={is_p12} IS_JKS={is_jks}")
-          if not (is_p12 or is_jks):
-              print("WARNING: Decoded bytes do not start with a PKCS12 (0x30) or JKS (feedfeed) header!")
+          print(f"DECODED_BYTES={len(data)} HEADER={data[:4].hex()}")
           PY
-
-            # Try candidate passwords using keytool -storepass:env (no secrets printed or passed via argv)
-            try_pass() {
-              local label="$1"
-              local val="$2"
-              [ -z "$val" ] && return 1
-              export CAND_PASS="$val"
-              if OUT=$(keytool -list -v -keystore "$KEYSTORE_TMP" -storepass:env CAND_PASS 2>/dev/null); then
-                local found_alias
-                found_alias=$(printf "%s\n" "$OUT" | awk -F': ' '/^Alias name:/{print $2; exit}')
-                local found_sha1
-                found_sha1=$(printf "%s\n" "$OUT" | awk '/SHA1:/{for(i=1;i<=NF;i++) if($i=="SHA1:") print $(i+1); exit}')
-                echo "MATCHED_PWD_VAR=$label"
-                echo "MATCHED_ALIAS=$found_alias"
-                echo "KEYSTORE_SHA1=$found_sha1"
-                if [ -n "${CM_KEY_ALIAS:-}" ] && [ "${CM_KEY_ALIAS}" != "$found_alias" ]; then
-                  echo "NOTE: CM_KEY_ALIAS differed from actual alias in keystore; using actual alias '$found_alias'."
-                fi
-                if [ -n "$found_sha1" ] && [ "$found_sha1" != "$EXPECTED_SHA1" ]; then
-                  echo "ERROR: Keystore SHA1 ($found_sha1) does not match Play Console expected SHA1 ($EXPECTED_SHA1)!"
-                  echo "Make sure CM_KEYSTORE is base64-encoded from shadekin_6_artifacts.zip (v1.0.0)."
-                  unset CAND_PASS
-                  exit 1
-                fi
-                SIGN_ALIAS="$found_alias"
-                SIGN_PASS="$val"
-                unset CAND_PASS
-                return 0
-              fi
-              unset CAND_PASS
-              return 1
-            }
-
-            TRIM_CM_KS=$(printf "%s" "${CM_KEYSTORE_PASSWORD:-}" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-            TRIM_CM_KEY=$(printf "%s" "${CM_KEY_PASSWORD:-}" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-            TRIM_SHADEKIN=$(printf "%s" "${SHADEKIN_KEYSTORE_PASSWORD:-}" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-
-            try_pass "CM_KEYSTORE_PASSWORD" "${CM_KEYSTORE_PASSWORD:-}" \
-              || try_pass "CM_KEYSTORE_PASSWORD_TRIMMED" "$TRIM_CM_KS" \
-              || try_pass "SHADEKIN_KEYSTORE_PASSWORD" "${SHADEKIN_KEYSTORE_PASSWORD:-}" \
-              || try_pass "SHADEKIN_KEYSTORE_PASSWORD_TRIMMED" "$TRIM_SHADEKIN" \
-              || try_pass "CM_KEY_PASSWORD" "${CM_KEY_PASSWORD:-}" \
-              || try_pass "CM_KEY_PASSWORD_TRIMMED" "$TRIM_CM_KEY" \
-              || true
-
-            if [ -z "$SIGN_PASS" ]; then
-              echo "ERROR: None of the configured passwords opened the decoded CM_KEYSTORE."
-              echo "Checking raw keytool error reason (no secrets printed):"
-              CAND_PASS="wrong_probe" keytool -list -keystore "$KEYSTORE_TMP" -storepass:env CAND_PASS 2>&1 | head -n 5 || true
-              exit 1
-            fi
-          elif [ -n "${SHADEKIN_KEYSTORE_PASSWORD:-}" ]; then
-            echo "WARNING: CM_KEYSTORE is not set. Generating a new keystore (will NOT match an existing Play Console upload key!)."
-            rm -f build/shadekin-release.jks
-            keytool -genkeypair -noprompt \
-              -keystore build/shadekin-release.jks \
-              -alias shadekin \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass:env SHADEKIN_KEYSTORE_PASSWORD \
-              -keypass:env SHADEKIN_KEYSTORE_PASSWORD \
-              -dname "CN=Shadekin, OU=Games, O=Shadekin, L=Bengaluru, ST=KA, C=IN"
-            cp build/shadekin-release.jks "$KEYSTORE_TMP"
-            SIGN_ALIAS="shadekin"
-            SIGN_PASS="$SHADEKIN_KEYSTORE_PASSWORD"
+            KEYSTORE_USE="$KEYSTORE_TMP"
           else
-            echo "ERROR: Missing signing credentials in the 'Keystore' environment group."
+            echo "ERROR: Neither CM_KEYSTORE_PATH nor CM_KEYSTORE is set."
+            echo "Check Team settings -> Code signing identities -> Android keystores reference name (expected: shadekin_upload_key)."
             exit 1
           fi
 
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$KEYSTORE_TMP"
-          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$SIGN_ALIAS"
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$SIGN_PASS"
+          # Verify password, read real alias, and confirm Play Console SHA1 fingerprint
+          OUT=$(keytool -list -v -keystore "$KEYSTORE_USE" -storepass:env CM_KEYSTORE_PASSWORD)
+          FOUND_ALIAS=$(printf "%s\n" "$OUT" | awk -F': ' '/^Alias name:/{print $2; exit}')
+          FOUND_SHA1=$(printf "%s\n" "$OUT" | awk '/SHA1:/{for(i=1;i<=NF;i++) if($i=="SHA1:") print $(i+1); exit}')
+          echo "MATCHED_ALIAS=$FOUND_ALIAS"
+          echo "KEYSTORE_SHA1=$FOUND_SHA1"
+
+          if [ -n "$FOUND_SHA1" ] && [ "$FOUND_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "ERROR: Keystore SHA1 ($FOUND_SHA1) does not match Play Console expected SHA1 ($EXPECTED_SHA1)!"
+            exit 1
+          fi
+
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$KEYSTORE_USE"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${FOUND_ALIAS:-$CM_KEY_ALIAS}"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$CM_KEYSTORE_PASSWORD"
 
           "$GODOT_BIN" --headless --path . --export-release "$EXPORT_PRESET" "$AAB_OUTPUT"
 
