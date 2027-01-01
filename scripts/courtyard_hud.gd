@@ -674,7 +674,59 @@ func _build_ui() -> void:
 	_levels_grid.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(_levels_grid)
 
+	_build_hint_panel()
 	_build_splash_screen()
+
+func _build_hint_panel() -> void:
+	_hint_panel = PanelContainer.new()
+	_hint_panel.anchor_left = 1.0
+	_hint_panel.anchor_right = 1.0
+	_hint_panel.anchor_top = 0.0
+	_hint_panel.anchor_bottom = 0.0
+	_hint_panel.offset_left = -388
+	_hint_panel.offset_right = -14
+	_hint_panel.offset_top = 74
+	_hint_panel.offset_bottom = 320
+	_hint_panel.grow_vertical = Control.GROW_DIRECTION_END
+	_hint_panel.add_theme_stylebox_override("panel", _box(Color(0.060, 0.088, 0.156, 0.94), Color(0.24, 0.86, 0.80, 0.72), 16, 1, 16, 12))
+	_hint_panel.visible = false
+	add_child(_hint_panel)
+
+	var hcol := VBoxContainer.new()
+	hcol.add_theme_constant_override("separation", 8)
+	_hint_panel.add_child(hcol)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	hcol.add_child(head)
+
+	_hint_title_lbl = Label.new()
+	_hint_title_lbl.text = "Gate Guide"
+	_hint_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint_title_lbl.add_theme_color_override("font_color", COL_TEAL)
+	_hint_title_lbl.add_theme_font_size_override("font_size", 13)
+	head.add_child(_hint_title_lbl)
+
+	var close_btn := Button.new()
+	close_btn.text = "Got it"
+	_style_btn(close_btn)
+	close_btn.custom_minimum_size = Vector2(68, 28)
+	close_btn.pressed.connect(func(): hide_hint_panel())
+	head.add_child(close_btn)
+
+	_hint_body_lbl = Label.new()
+	_hint_body_lbl.text = ""
+	_hint_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_body_lbl.add_theme_color_override("font_color", COL_CREAM)
+	_hint_body_lbl.add_theme_font_size_override("font_size", 12)
+	hcol.add_child(_hint_body_lbl)
+
+	var foot := Label.new()
+	foot.text = "Teal notch on Lantern slider marks the target position."
+	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	foot.add_theme_color_override("font_color", COL_MUTED)
+	foot.add_theme_font_size_override("font_size", 10)
+	hcol.add_child(foot)
 
 func _build_splash_screen() -> void:
 	_splash_overlay = ColorRect.new()
