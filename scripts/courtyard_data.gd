@@ -1,10 +1,11 @@
 # res://scripts/courtyard_data.gd
-# Loads all 30 multi-storey Shifting Sanctum levels from data/levels_30_v2.json
-# and computes clean playable 3D coordinates for each connected block and connector.
+# Loads all 50 multi-storey Shifting Sanctum levels from data/levels_50_v4.json
+# (8 Worlds including World 7 "The Converging Triad" & World 8 "Apex Gauntlets")
+# and provides the deterministic post-L50 Daily Challenge generator.
 extends RefCounted
 class_name CourtyardData
 
-const JSON_PATH := "res://data/levels_30_v2.json"
+const JSON_PATH := "res://data/levels_50_v4.json"
 
 const BLOCK_W := 8.8
 const BLOCK_D := 6.8
@@ -12,10 +13,21 @@ const WALL_Z := -3.4
 const WALL_H := 3.85
 const LAMP_Y := 2.25
 const LAMP_Z := 1.95
-const LAYOUT_SCALE := 2.25
-const STOREY_Y_SCALE := 2.25
+const LAYOUT_SCALE := 2.15
+const STOREY_Y_SCALE := 2.35
 
-# Distinct atmospheric palettes per World (1..6) for Infinity Castle progression
+const DAILY_MODIFIERS := [
+	{"id": "FRAGILE_TETHER", "label": "Fragile Tether", "rule": "Max shadow stretch -15%", "reward": "+1 Ember Shard"},
+	{"id": "RESTLESS_SHAFT", "label": "Restless Shaft", "rule": "Outer floors oscillate 1.25x faster", "reward": "+1 Ember Shard"},
+	{"id": "SILENT_COMPANION", "label": "Silent Companion", "rule": "No Whisper hints; read Umbra's eyes", "reward": "Streak Multiplier"},
+	{"id": "GLARE_STORM", "label": "Glare Storm", "rule": "Twin narrow Moon-Blue sweeps", "reward": "Lantern Skin Progress"},
+]
+
+const DAILY_OBS_POOL := [
+	"CRUSH_SEAM", "MOON_SAW_BEAM", "CRUMBLING_TREAD", "PENDULUM_BRAZIER", "FALSE_FLOOR_SHADOW"
+]
+
+# Distinct atmospheric palettes per World (1..8) for Infinity Castle progression
 const WORLD_PALETTES := {
 	1: {
 		"sky": Color(0.082, 0.110, 0.180),
@@ -83,6 +95,28 @@ const WORLD_PALETTES := {
 		"accent": Color(0.98, 0.78, 0.38),
 		"moon": Color(1.0, 0.88, 0.66),
 	},
+	7: {
+		"sky": Color(0.125, 0.062, 0.125),
+		"fog": Color(0.180, 0.088, 0.165),
+		"ambient": Color(0.52, 0.28, 0.42),
+		"stone_a": Color(0.62, 0.50, 0.56),
+		"stone_b": Color(0.51, 0.41, 0.47),
+		"wall": Color(0.47, 0.36, 0.43),
+		"trim": Color(0.86, 0.56, 0.62),
+		"accent": Color(0.92, 0.42, 0.52),
+		"moon": Color(1.0, 0.72, 0.78),
+	},
+	8: {
+		"sky": Color(0.075, 0.055, 0.125),
+		"fog": Color(0.115, 0.082, 0.185),
+		"ambient": Color(0.48, 0.36, 0.60),
+		"stone_a": Color(0.58, 0.53, 0.64),
+		"stone_b": Color(0.46, 0.42, 0.52),
+		"wall": Color(0.42, 0.37, 0.48),
+		"trim": Color(0.95, 0.76, 0.40),
+		"accent": Color(0.98, 0.76, 0.34),
+		"moon": Color(0.92, 0.82, 1.0),
+	},
 }
 
 static var _cached_levels: Array[Dictionary] = []
@@ -113,7 +147,7 @@ static func get_rooms() -> Array[Dictionary]:
 	return get_levels()
 
 static func get_palette(world_num: int) -> Dictionary:
-	return WORLD_PALETTES.get(clampi(world_num, 1, 6), WORLD_PALETTES[1])
+	return WORLD_PALETTES.get(clampi(world_num, 1, 8), WORLD_PALETTES[1])
 
 static func _normalize_level(raw: Dictionary) -> Dictionary:
 	var lvl_num := int(raw.get("level", 1))
@@ -122,6 +156,10 @@ static func _normalize_level(raw: Dictionary) -> Dictionary:
 	var diff := str(raw.get("difficulty", "EASY"))
 	var title := str(raw.get("title", "Courtyard"))
 	var gate_block := str(raw.get("gateBlock", "B1"))
+	var layout_mode := str(raw.get("layoutMode", "HORIZONTAL_MULTI_STOREY"))
+	var camera_flip_on_door := bool(raw.get("cameraFlipOnDoor", false))
+	var deadly_obs: Array = raw.get("deadlyObstacles", [])
+	var traversal_order: Array = raw.get("traversalOrder", [])
 	var raw_blocks: Array = raw.get("blocks", [])
 	var blocks: Array[Dictionary] = []
 
@@ -133,9 +171,9 @@ static func _normalize_level(raw: Dictionary) -> Dictionary:
 		var bz := float(rb.get("z", 0.0))
 		var origin := Vector3(bx * LAYOUT_SCALE, by * STOREY_Y_SCALE, bz * LAYOUT_SCALE)
 
-		# Convert blueprint coordinates into crisp playable local block coordinates
 		var shift_mode := str(rb.get("shiftMode", "ANCHORED"))
 		var light_anchored := bool(rb.get("lightAnchored", true))
+		var role := str(rb.get("role", "START" if i == 0 else ("GATE" if bid == gate_block else "MID")))
 		var has_lure := bool(rb.get("hasLure", false))
 		var has_glare := bool(rb.get("hasGlare", false))
 		var has_echo := bool(rb.get("hasEcho", false))
@@ -148,10 +186,11 @@ static func _normalize_level(raw: Dictionary) -> Dictionary:
 		var kira_start := Vector3(-2.45 * mirror, 0.0, 0.85)
 		var lamp_start := -1.05 * mirror
 
-		var glare_speed := 0.58 + float(world_num - 1) * 0.14 + float(i) * 0.08
+		var glare_speed := 0.58 + float(mini(world_num - 1, 7)) * 0.14 + float(i) * 0.07
 		blocks.append({
 			"id": bid,
 			"label": str(rb.get("label", "Block %d" % (i + 1))),
+			"role": role,
 			"origin": origin,
 			"shift_mode": shift_mode,
 			"light_anchored": light_anchored,
@@ -161,7 +200,7 @@ static func _normalize_level(raw: Dictionary) -> Dictionary:
 			"lure_start": Vector3(0.45 * mirror, 0.36, -2.05),
 			"safe_alcove": Vector3(-2.85 * mirror, 0.0, -2.05),
 			"has_glare": has_glare,
-			"has_pillar": has_glare or grav_seam == "WALL_90_FLIP",
+			"has_pillar": has_glare or grav_seam == "WALL_90_FLIP" or not deadly_obs.is_empty(),
 			"pillar_pos": Vector3(-0.20 * mirror, 1.55, -1.45),
 			"pillar_size": Vector3(0.92, 3.10, 0.92),
 			"glare_min_x": -3.1,
@@ -186,6 +225,9 @@ static func _normalize_level(raw: Dictionary) -> Dictionary:
 			"label": str(rc.get("label", "Connector")),
 			"requires_trust": int(rc.get("requiresTrust", 0)),
 			"shoji_aligned": bool(rc.get("shojiAligned", false)),
+			"inverted_outer": bool(rc.get("invertedOuter", false)),
+			"camera_flip": bool(rc.get("cameraFlip", false)),
+			"roll_deg": float(rc.get("rollDeg", 0.0)),
 		})
 
 	return {
@@ -195,6 +237,10 @@ static func _normalize_level(raw: Dictionary) -> Dictionary:
 		"world_name": world_name,
 		"title": title,
 		"difficulty": diff,
+		"layout_mode": layout_mode,
+		"camera_flip_on_door": camera_flip_on_door,
+		"traversal_order": traversal_order,
+		"deadly_obstacles": deadly_obs,
 		"block_count": blocks.size(),
 		"shifting_blocks": int(raw.get("shiftingBlocks", 0)),
 		"par_trust": int(raw.get("parTrust", 55)),
@@ -203,7 +249,97 @@ static func _normalize_level(raw: Dictionary) -> Dictionary:
 		"summary": str(raw.get("summary", "")),
 		"blocks": blocks,
 		"connectors": connectors,
+		"is_daily": false,
 	}
+
+static func _rng_next(state_arr: Array) -> float:
+	# Deterministic LCG matching blueprint's daily date-seeded selection
+	var a: int = int(state_arr[0])
+	a = (a * 1664525 + 1013904223) & 0x7FFFFFFF
+	state_arr[0] = a
+	return float(a) / 2147483648.0
+
+static func get_today_utc_str() -> String:
+	var dt := Time.get_date_dict_from_system(true)
+	return "%04d-%02d-%02d" % [int(dt["year"]), int(dt["month"]), int(dt["day"])]
+
+static func build_daily_challenge(levels: Array[Dictionary], date_str: String = "") -> Dictionary:
+	if levels.is_empty():
+		return {}
+	if date_str.is_empty():
+		date_str = get_today_utc_str()
+	var parts := date_str.split("-")
+	var y := int(parts[0]) if parts.size() >= 1 else 2027
+	var m := int(parts[1]) if parts.size() >= 2 else 1
+	var d := int(parts[2]) if parts.size() >= 3 else 1
+	var seed_val := y * 10000 + m * 100 + d
+	var rng := [seed_val ^ 0x5A3C9]
+
+	var dt := Time.get_date_dict_from_system(true)
+	var dow := int(dt.get("weekday", 1)) # 0=Sun..6=Sat
+	var pool_start := 31
+	var pool_end := mini(40, levels.size())
+	if dow == 0 and levels.size() >= 45:
+		pool_start = 45
+		pool_end = levels.size()
+	elif dow >= 4 and levels.size() >= 44:
+		pool_start = 41
+		pool_end = 44
+
+	var span := maxi(1, pool_end - pool_start + 1)
+	var base_num := pool_start + int(_rng_next(rng) * float(span))
+	base_num = clampi(base_num, 1, levels.size())
+	var base_lvl: Dictionary = levels[base_num - 1].duplicate(true)
+
+	var mod_idx := int(_rng_next(rng) * float(DAILY_MODIFIERS.size()))
+	mod_idx = clampi(mod_idx, 0, DAILY_MODIFIERS.size() - 1)
+	var mod: Dictionary = DAILY_MODIFIERS[mod_idx]
+
+	var mirror_h := _rng_next(rng) > 0.5
+	var osc_mult := 1.25 if str(mod["id"]) == "RESTLESS_SHAFT" else (1.0 + _rng_next(rng) * 0.25)
+
+	var obs_count := 3 if str(base_lvl["layout_mode"]) == "CRUCIFORM_CONVERGENCE" else 2
+	var chosen_obs: Array[String] = []
+	var guard := 0
+	while chosen_obs.size() < obs_count and guard < 30:
+		guard += 1
+		var pick_idx := int(_rng_next(rng) * float(DAILY_OBS_POOL.size()))
+		var pick := str(DAILY_OBS_POOL[clampi(pick_idx, 0, DAILY_OBS_POOL.size() - 1)])
+		if not chosen_obs.has(pick):
+			chosen_obs.append(pick)
+
+	# Mirror blocks horizontally if rolled
+	if mirror_h:
+		for b in base_lvl["blocks"]:
+			var orig: Vector3 = b["origin"]
+			b["origin"] = Vector3(-orig.x, orig.y, orig.z)
+			var sb: Vector3 = b["sw_body"]
+			b["sw_body"] = Vector3(-sb.x, sb.y, sb.z)
+			var ss: Vector3 = b["sw_shadow"]
+			b["sw_shadow"] = Vector3(-ss.x, ss.y, ss.z)
+			var ks: Vector3 = b["kira_start"]
+			b["kira_start"] = Vector3(-ks.x, ks.y, ks.z)
+			b["lamp_start"] = -float(b["lamp_start"])
+
+	var max_trust := 79
+	var par_trust := mini(max_trust, maxi(62, int(base_lvl["par_trust"]) + int((_rng_next(rng) - 0.5) * 6.0)))
+	var shard_reward := 2 if (str(mod["id"]) == "FRAGILE_TETHER" or str(mod["id"]) == "RESTLESS_SHAFT") else 1
+
+	base_lvl["is_daily"] = true
+	base_lvl["daily_seed"] = seed_val
+	base_lvl["daily_date"] = date_str
+	base_lvl["code"] = "DAILY #%d" % seed_val
+	base_lvl["title"] = "Daily: %s" % str(base_lvl["title"])
+	base_lvl["daily_modifier"] = str(mod["id"])
+	base_lvl["daily_modifier_label"] = str(mod["label"])
+	base_lvl["daily_modifier_rule"] = str(mod["rule"])
+	base_lvl["osc_multiplier"] = snappedf(osc_mult, 0.01)
+	base_lvl["deadly_obstacles"] = chosen_obs
+	base_lvl["par_trust"] = par_trust
+	base_lvl["shard_reward"] = shard_reward
+	base_lvl["mirror_horizontal"] = mirror_h
+	base_lvl["summary"] = "%s · %s · %s" % [str(mod["label"]), str(mod["rule"]), "5F Cross" if str(base_lvl["layout_mode"]) == "CRUCIFORM_CONVERGENCE" else "3F Triad"]
+	return base_lvl
 
 static func get_block_goal(level: Dictionary, block_idx: int) -> String:
 	var blocks: Array = level.get("blocks", [])
@@ -211,14 +347,22 @@ static func get_block_goal(level: Dictionary, block_idx: int) -> String:
 		return "Align Kira and Umbra to unlock the gate."
 	var b: Dictionary = blocks[block_idx]
 	var parts: Array[String] = []
+	if bool(level.get("is_daily", false)):
+		parts.append(str(level.get("daily_modifier_label", "Daily")))
 	if bool(b["has_lure"]):
 		parts.append("drag teal Chime Lure to the alcove")
 	if bool(b["has_glare"]):
 		parts.append("shield Umbra behind the pillar")
 	if bool(b["has_echo"]):
 		parts.append("grab the Echo Chime")
-	if str(b["shift_mode"]) != "ANCHORED":
-		parts.append("steady the shifting block with lantern light")
+	var obs: Array = level.get("deadly_obstacles", [])
+	if not obs.is_empty():
+		parts.append("dodge %s" % str(obs[block_idx % obs.size()]).replace("_", " ").to_lower())
+	var shift := str(b["shift_mode"])
+	if shift.begins_with("CONVERGE"):
+		parts.append("anchor converging block with lantern")
+	elif shift != "ANCHORED":
+		parts.append("steady the shifting block")
 	var suffix := "to open the Dawn Door" if bool(b["is_gate_block"]) else "to cross to Block %d" % (block_idx + 2)
 	if parts.is_empty():
 		return "Step on the floor plate & swing the lantern %s." % suffix
