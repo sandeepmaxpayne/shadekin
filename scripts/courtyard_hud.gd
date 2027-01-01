@@ -38,6 +38,8 @@ var _title_lbl: Label
 var _goal_lbl: Label
 var _trust_bar: ProgressBar
 var _trust_val: Label
+var _trial_pill: PanelContainer
+var _trial_lbl: Label
 var _audio_btn: Button
 var _hint_btn: Button
 var _whisper_panel: PanelContainer
@@ -53,6 +55,9 @@ var _hint_pulse_t: float = 0.0
 var _hint_panel: PanelContainer
 var _hint_title_lbl: Label
 var _hint_body_lbl: Label
+
+var _trial_overlay: ColorRect
+var _trial_body_lbl: Label
 
 var _splash_overlay: ColorRect
 var _home_overlay: ColorRect
@@ -70,6 +75,7 @@ var _end_next_btn: Button
 var _end_daily_btn: Button
 
 var _levels_overlay: ColorRect
+var _levels_batch_lbl: Label
 var _levels_grid: GridContainer
 var _level_buttons: Array[Button] = []
 var _world_filter_btns: Array[Button] = []
@@ -130,31 +136,54 @@ func _rebuild_levels_grid() -> void:
 	for c in _levels_grid.get_children():
 		c.queue_free()
 	_level_buttons.clear()
+	if _levels_batch_lbl != null:
+		var hi_lvl := GameState.get_highest_unlocked_level()
+		var hi_batch := GameState.get_batch_number(hi_lvl)
+		if GameState.full_game_unlocked:
+			_levels_batch_lbl.text = "Batch 1–%d Open (L01–L%02d)  ·  Clear every 5th level (L05, L10…L45) to unlock next 5  ·  L50 unlocks Daily" % [hi_batch, hi_lvl]
+		elif GameState.is_trial_expired():
+			_levels_batch_lbl.text = "Trial Ended — Free Slice Open (L01–L05)  ·  Full Unlock opens L06–L50 (Batches 2–10)"
+		else:
+			_levels_batch_lbl.text = "Trial: %s left  ·  Open: L01–L%02d (B1–B%d)  ·  Clear L05, L10…L45 to unlock next 5 levels" % [GameState.get_trial_time_text(), hi_lvl, hi_batch]
 	for i in range(_all_levels.size()):
 		var lvl: Dictionary = _all_levels[i]
 		if _selected_world > 0 and int(lvl["world"]) != _selected_world:
 			continue
+		var lvl_num := int(lvl["level"])
+		var batch_num := GameState.get_batch_number(lvl_num)
+		var unlocked := GameState.is_level_unlocked(lvl_num)
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(162, 56)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var bc := int(lvl["block_count"])
-		var cleared := GameState.is_level_cleared(int(lvl["level"]))
-		var mark := " ✓" if cleared else ""
-		btn.text = "%s · W%d%s\n%s (%dB)" % [str(lvl["code"]), int(lvl["world"]), mark, str(lvl["title"]), bc]
-		var is_cur := GameState.play_mode == "story" and i == GameState.room_index
-		var col := COL_AMBER if is_cur else (COL_GREEN if cleared else (COL_ROSE if int(lvl["world"]) >= 7 else (COL_VIOLET if int(lvl["shifting_blocks"]) > 0 else COL_LINE)))
-		var bg := Color(0.24, 0.19, 0.10, 0.95) if is_cur else COL_PANEL_2
+		var cleared := GameState.is_level_cleared(lvl_num)
+		var is_cur := GameState.play_mode == "story" and i == GameState.room_index and unlocked
+		var col: Color
+		var bg: Color
+		if unlocked:
+			var mark := " ✓" if cleared else ""
+			btn.text = "%s · B%d%s\n%s (%dB)" % [str(lvl["code"]), batch_num, mark, str(lvl["title"]), bc]
+			col = COL_AMBER if is_cur else (COL_GREEN if cleared else (COL_ROSE if int(lvl["world"]) >= 7 else (COL_VIOLET if int(lvl["shifting_blocks"]) > 0 else COL_LINE)))
+			bg = Color(0.24, 0.19, 0.10, 0.95) if is_cur else COL_PANEL_2
+			btn.add_theme_color_override("font_color", COL_CREAM)
+			var idx := i
+			btn.pressed.connect(func():
+				_levels_overlay.visible = false
+				hide_home_screen()
+				level_selected.emit(idx)
+			)
+		else:
+			var reason := GameState.get_lock_reason(lvl_num)
+			btn.text = "Locked · %s (B%d)\n%s" % [str(lvl["code"]), batch_num, reason]
+			btn.disabled = true
+			col = Color(0.32, 0.35, 0.44, 0.55)
+			bg = Color(0.06, 0.08, 0.13, 0.72)
+			btn.add_theme_color_override("font_disabled_color", Color(0.56, 0.60, 0.70, 0.85))
 		btn.add_theme_stylebox_override("normal", _box(bg, col, 11, 2 if is_cur else 1, 10, 6))
+		btn.add_theme_stylebox_override("disabled", _box(bg, col, 11, 1, 10, 6))
 		btn.add_theme_stylebox_override("hover", _box(COL_PANEL_2.lightened(0.12), COL_AMBER, 11, 1, 10, 6))
 		btn.add_theme_stylebox_override("pressed", _box(COL_AMBER.darkened(0.55), COL_AMBER, 11, 1, 10, 6))
-		btn.add_theme_color_override("font_color", COL_CREAM)
 		btn.add_theme_font_size_override("font_size", 11)
-		var idx := i
-		btn.pressed.connect(func():
-			_levels_overlay.visible = false
-			hide_home_screen()
-			level_selected.emit(idx)
-		)
 		_levels_grid.add_child(btn)
 		_level_buttons.append(btn)
 
@@ -168,11 +197,12 @@ func refresh_home_screen() -> void:
 	var cleared := GameState.get_cleared_count()
 	var total := maxi(50, _all_levels.size())
 	var l50_done := GameState.is_level_50_completed()
+	var next_lvl := GameState.get_next_story_index() + 1
 
-	if cleared > 0 and cleared < total:
-		_home_story_btn.text = "Story Mode (Continue L%02d)" % (GameState.get_next_story_index() + 1)
-	elif cleared >= total:
+	if cleared >= total:
 		_home_story_btn.text = "Story Mode (50/50 ★)"
+	elif cleared > 0:
+		_home_story_btn.text = "Story Mode (Continue L%02d)" % next_lvl
 	else:
 		_home_story_btn.text = "Story Mode"
 
@@ -189,8 +219,15 @@ func refresh_home_screen() -> void:
 			seed_txt, mod_txt, GameState.daily_streak, GameState.ember_shards
 		]
 		_home_progress_lbl.text = "Story Mode Complete (%d/%d) — Daily Challenge Unlocked!" % [cleared, total]
+	elif GameState.is_trial_expired():
+		_home_progress_lbl.text = "10-Min Trial Ended  ·  Free Slice (L01–L05) Open  ·  Cleared: %d/%d" % [cleared, total]
+	elif GameState.full_game_unlocked:
+		var hi_lvl := GameState.get_highest_unlocked_level()
+		_home_progress_lbl.text = "Progress: %d/%d  ·  Unlocked: L01–L%02d  ·  Clear every 5th level for next batch" % [cleared, total, hi_lvl]
 	else:
-		_home_progress_lbl.text = "Story Progress: %d / %d Levels  ·  Complete Level 50 to unlock Daily Challenge" % [cleared, total]
+		var hi_lvl := GameState.get_highest_unlocked_level()
+		_home_progress_lbl.text = "Free Trial: %s left  ·  Open: L01–L%02d  ·  Clear L05, L10…L45 for next 5 levels" % [GameState.get_trial_time_text(), hi_lvl]
+	update_trial_badge()
 
 func show_home_screen() -> void:
 	refresh_home_screen()
@@ -296,6 +333,16 @@ func _build_ui() -> void:
 	_trust_val.add_theme_color_override("font_color", COL_AMBER)
 	_trust_val.add_theme_font_size_override("font_size", 12)
 	t_row.add_child(_trust_val)
+
+	_trial_pill = PanelContainer.new()
+	_trial_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, Color(0.18, 0.77, 0.71, 0.55), 14, 1, 10, 7))
+	right_row.add_child(_trial_pill)
+
+	_trial_lbl = Label.new()
+	_trial_lbl.text = "TRIAL 10:00"
+	_trial_lbl.add_theme_color_override("font_color", COL_TEAL)
+	_trial_lbl.add_theme_font_size_override("font_size", 10)
+	_trial_pill.add_child(_trial_lbl)
 
 	_hint_btn = Button.new()
 	_hint_btn.text = "? Hint"
@@ -663,8 +710,14 @@ func _build_ui() -> void:
 		filter_row.add_child(wb)
 		_world_filter_btns.append(wb)
 
+	_levels_batch_lbl = Label.new()
+	_levels_batch_lbl.text = "Batch 1 Free Slice (L01–L05)  ·  Clear L05, L10…L45 to unlock next 5 levels"
+	_levels_batch_lbl.add_theme_color_override("font_color", COL_TEAL)
+	_levels_batch_lbl.add_theme_font_size_override("font_size", 11)
+	lcol.add_child(_levels_batch_lbl)
+
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(856, 326)
+	scroll.custom_minimum_size = Vector2(856, 306)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lcol.add_child(scroll)
 
@@ -675,7 +728,75 @@ func _build_ui() -> void:
 	scroll.add_child(_levels_grid)
 
 	_build_hint_panel()
+	_build_trial_modal()
 	_build_splash_screen()
+
+func _build_trial_modal() -> void:
+	_trial_overlay = ColorRect.new()
+	_trial_overlay.color = Color(0.035, 0.048, 0.092, 0.78)
+	_trial_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_trial_overlay.visible = false
+	add_child(_trial_overlay)
+
+	var tc := CenterContainer.new()
+	tc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_trial_overlay.add_child(tc)
+
+	var tcard := PanelContainer.new()
+	tcard.custom_minimum_size = Vector2(520, 0)
+	tcard.add_theme_stylebox_override("panel", _box(Color(0.082, 0.106, 0.176, 0.98), Color(0.96, 0.72, 0.34, 0.56), 22, 1, 30, 26))
+	tc.add_child(tcard)
+
+	var tcol := VBoxContainer.new()
+	tcol.add_theme_constant_override("separation", 12)
+	tcard.add_child(tcol)
+
+	var teye := Label.new()
+	teye.text = "PLAY STORE 10-MINUTE TRIAL ENDED"
+	teye.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	teye.add_theme_color_override("font_color", COL_AMBER)
+	teye.add_theme_font_size_override("font_size", 10)
+	tcol.add_child(teye)
+
+	var ttitle := Label.new()
+	ttitle.text = "Free Slice Complete"
+	ttitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttitle.add_theme_color_override("font_color", COL_CREAM)
+	ttitle.add_theme_font_size_override("font_size", 26)
+	tcol.add_child(ttitle)
+
+	_trial_body_lbl = Label.new()
+	_trial_body_lbl.text = "Your 10-minute trial of Shadekin has ended.\n\nBatch 1 (L01–L05 Free Slice) remains open to replay anytime.\nFull Unlock opens Batches 2–10 (L06–L50): Sanctum, Triad, Apex & Cruciform, plus Daily Challenge after clearing L50."
+	_trial_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_trial_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_trial_body_lbl.add_theme_color_override("font_color", COL_MUTED)
+	_trial_body_lbl.add_theme_font_size_override("font_size", 13)
+	tcol.add_child(_trial_body_lbl)
+
+	var tbtns := HBoxContainer.new()
+	tbtns.alignment = BoxContainer.ALIGNMENT_CENTER
+	tbtns.add_theme_constant_override("separation", 10)
+	tcol.add_child(tbtns)
+
+	var free_btn := Button.new()
+	free_btn.text = "Replay Free Slice (L01–L05)"
+	_style_btn(free_btn, "primary")
+	free_btn.pressed.connect(func():
+		hide_trial_modal()
+		hide_home_screen()
+		level_selected.emit(0)
+	)
+	tbtns.add_child(free_btn)
+
+	var thome_btn := Button.new()
+	thome_btn.text = "Home"
+	_style_btn(thome_btn)
+	thome_btn.pressed.connect(func():
+		hide_trial_modal()
+		show_home_screen()
+		home_pressed.emit()
+	)
+	tbtns.add_child(thome_btn)
 
 func _build_hint_panel() -> void:
 	_hint_panel = PanelContainer.new()
@@ -914,3 +1035,32 @@ func show_end_modal(kicker: String, title: String, body: String, next_label: Str
 
 func hide_end_modal() -> void:
 	_end_overlay.visible = false
+
+func update_trial_badge() -> void:
+	if _trial_pill == null or _trial_lbl == null:
+		return
+	if GameState.full_game_unlocked:
+		_trial_pill.visible = false
+		return
+	_trial_pill.visible = true
+	if GameState.is_trial_expired():
+		_trial_lbl.text = "FREE SLICE"
+		_trial_lbl.add_theme_color_override("font_color", COL_AMBER)
+		_trial_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_AMBER, 14, 1, 10, 7))
+	else:
+		var rem := GameState.get_trial_remaining_sec()
+		_trial_lbl.text = "TRIAL %s" % GameState.get_trial_time_text()
+		var urgent := rem <= 60.0
+		_trial_lbl.add_theme_color_override("font_color", COL_ROSE if urgent else COL_TEAL)
+		_trial_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_ROSE if urgent else Color(0.18, 0.77, 0.71, 0.55), 14, 1, 10, 7))
+
+func show_trial_ended_modal() -> void:
+	hide_hint_panel()
+	if _levels_overlay != null:
+		_levels_overlay.visible = false
+	if _trial_overlay != null:
+		_trial_overlay.visible = true
+
+func hide_trial_modal() -> void:
+	if _trial_overlay != null:
+		_trial_overlay.visible = false

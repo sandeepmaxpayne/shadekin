@@ -115,6 +115,8 @@ var _block_elapsed: float = 0.0
 var _hint_unlocked: bool = false
 var _hint_refresh_t: float = 0.0
 var _hint_beacon: MeshInstance3D = null
+var _trial_ui_t: float = 0.0
+var _trial_save_t: float = 0.0
 
 var _dragging_mode: String = ""
 var _last_ptr: Vector2 = Vector2.ZERO
@@ -216,7 +218,16 @@ func _build_hud() -> void:
 			GameState.reset_run()
 			_load_level(0)
 		else:
-			_load_level(GameState.room_index + 1)
+			var next_idx := GameState.room_index + 1
+			var next_lvl_num := next_idx + 1
+			if not GameState.is_level_unlocked(next_lvl_num):
+				if GameState.is_trial_expired():
+					_hud.show_trial_ended_modal()
+				else:
+					_hud.refresh_level_badges()
+					_whisper("SANCTUM", "Clear L%02d first to unlock the next 5 levels." % GameState.get_gate_level_for_batch(GameState.get_batch_number(next_lvl_num)), 4.0)
+				return
+			_load_level(next_idx)
 	)
 	_hud.replay_pressed.connect(func():
 		if _is_daily:
@@ -233,6 +244,13 @@ func _build_hud() -> void:
 			_load_level(GameState.room_index)
 	)
 	_hud.level_selected.connect(func(idx: int):
+		var target_lvl_num := idx + 1
+		if not GameState.is_level_unlocked(target_lvl_num):
+			if GameState.is_trial_expired():
+				_hud.show_trial_ended_modal()
+			else:
+				_whisper("SANCTUM", "Locked — %s to unlock L%02d." % [GameState.get_lock_reason(target_lvl_num), target_lvl_num], 3.8)
+			return
 		_on_home = false
 		_started = true
 		AdaptiveMusic.set_track("prologue_belfry_drift")
@@ -257,6 +275,15 @@ func _build_hud() -> void:
 	GameState.progress_changed.connect(func():
 		_daily_level = CourtyardData.build_daily_challenge(_levels)
 		_hud.populate_levels(_levels, _daily_level)
+	)
+	GameState.trial_expired.connect(func():
+		_hud.refresh_level_badges()
+		_hud.update_trial_badge()
+		if _started and not _on_home and not GameState.full_game_unlocked:
+			if int(_level.get("level", 1)) > GameState.FREE_SLICE_MAX or _is_daily:
+				_hud.show_trial_ended_modal()
+			else:
+				_hud.show_whisper("TRIAL", "10-min trial ended — Free Slice (L01–L05) stays open to replay!", 6.0)
 	)
 
 func _build_hint_state_dict() -> Dictionary:
@@ -1222,6 +1249,16 @@ func _process(delta: float) -> void:
 	if _on_home:
 		_cam_target_yaw = sin(_sim_time * 0.24) * 0.42
 		_cam_target_dist = 17.0
+	elif _started and not GameState.full_game_unlocked and not _level_cleared:
+		GameState.advance_trial_time(delta)
+		_trial_ui_t += delta
+		_trial_save_t += delta
+		if _trial_ui_t >= 0.25:
+			_trial_ui_t = 0.0
+			_hud.update_trial_badge()
+		if _trial_save_t >= 15.0:
+			_trial_save_t = 0.0
+			GameState.save_progress()
 
 	# 1. Animate distant Infinity Castle parallax pagodas
 	for fl in _abyss_floaters:
@@ -1574,18 +1611,39 @@ func _handle_level_clear() -> void:
 		return
 
 	var lvl_num := int(_level["level"])
-	GameState.mark_level_cleared(lvl_num)
+	var unlocked_new_batch := GameState.mark_level_cleared(lvl_num)
 	_hud.refresh_level_badges()
 	var is_last := lvl_num >= GameState.TOTAL_LEVELS
 	var ending_title := "Ending A — Dawn Together" if GameState.trust >= 75 else ("Ending — Cautious Allies" if GameState.trust >= 45 else "Ending B — The Long Light")
+	var kicker_txt := "World %d · %s Unsealed" % [int(_level["world"]), str(_level["code"])]
+	var title_txt := "%s Cleared!" % str(_level["title"])
+	var body_txt := "%d/%d connected blocks cleared · Trust: %d%%" % [int(_level["block_count"]), int(_level["block_count"]), GameState.trust]
+	var next_lbl := "Next Level →"
+
+	if is_last:
+		kicker_txt = "Level 50 Complete · Daily Challenge Unlocked!"
+		title_txt = ending_title
+		body_txt = "You conquered all 50 levels! Daily Challenge is now unlocked beside Story Mode on the Home Screen. Final Trust: %d%%" % GameState.trust
+		next_lbl = "Play Story Again"
+	elif GameState.is_batch_gate_level(lvl_num):
+		var next_batch := GameState.get_batch_number(lvl_num) + 1
+		var br := GameState.get_batch_range(next_batch)
+		var blbl := GameState.get_batch_label(next_batch)
+		if lvl_num == GameState.FREE_SLICE_MAX and GameState.is_trial_expired():
+			kicker_txt = "Batch 1 (Free Slice) Complete"
+			title_txt = "Full Unlock Opens L06–L50"
+			body_txt = "You cleared all 5 Free Slice levels! Your 10-min trial has ended. Full Unlock opens Batches 2–10 (L06–L50) & Daily Challenge."
+			next_lbl = "Full Unlock"
+		elif unlocked_new_batch:
+			kicker_txt = "Batch %d Unlocked · %s!" % [next_batch, blbl]
+			title_txt = "L%02d–L%02d Now Open!" % [br.x, br.y]
+			body_txt = "Cleared gate level L%02d! Batch %d (%s) is now unlocked · Trust: %d%%" % [lvl_num, next_batch, blbl, GameState.trust]
+			if not GameState.full_game_unlocked:
+				body_txt += "\nTrial remaining: %s" % GameState.get_trial_time_text()
+			next_lbl = "Enter L%02d →" % br.x
+
 	get_tree().create_timer(0.85).timeout.connect(func():
-		_hud.show_end_modal(
-			"Level 50 Complete · Daily Challenge Unlocked!" if is_last else "World %d · %s Unsealed" % [int(_level["world"]), str(_level["code"])],
-			ending_title if is_last else "%s Cleared!" % str(_level["title"]),
-			"You conquered all 50 levels! Daily Challenge is now unlocked beside Story Mode on the Home Screen. Final Trust: %d%%" % GameState.trust if is_last else "%d/%d connected blocks cleared · Trust: %d%%" % [int(_level["block_count"]), int(_level["block_count"]), GameState.trust],
-			"Play Story Again" if is_last else "Next Level →",
-			is_last
-		)
+		_hud.show_end_modal(kicker_txt, title_txt, body_txt, next_lbl, is_last)
 	)
 
 func _rebuild_ribbon() -> void:

@@ -83,5 +83,28 @@ func _init() -> void:
 	var h_joined := "\n".join(h_low["steps"])
 	_assert(h_joined.contains("below 30") and h_joined.contains("✓ "), "Hint updates live for low trust and completed steps")
 
+	# Test 5-level batch unlocking + 10-minute Play Store trial
+	var gbt: Node = (load("res://scripts/game_state.gd") as GDScript).new()
+	gbt.cleared_levels = {}
+	gbt.level_50_completed = false
+	gbt.full_game_unlocked = false
+	gbt.trial_elapsed_sec = 0.0
+	gbt.trial_expired_emitted = false
+	_assert(gbt.is_level_unlocked(1) and gbt.is_level_unlocked(5) and not gbt.is_level_unlocked(6), "Batch 1 (L01–L05) open by default, L06 locked")
+	_assert(is_equal_approx(gbt.get_trial_remaining_sec(), 600.0) and gbt.get_trial_time_text() == "10:00", "Fresh download starts with 10:00 trial")
+	_assert(gbt.get_batch_label(1) == "Free Slice" and gbt.get_batch_label(7) == "Triad" and gbt.get_batch_label(10) == "Apex & Cruciform", "Batch labels match blueprint tiers")
+	gbt.cleared_levels["5"] = true
+	_assert(gbt.is_level_unlocked(6) and gbt.is_level_unlocked(10) and not gbt.is_level_unlocked(11), "Clearing L05 unlocks L06–L10, keeps L11 locked")
+	gbt.cleared_levels["30"] = true
+	_assert(gbt.is_level_unlocked(31) and gbt.is_level_unlocked(35) and not gbt.is_level_unlocked(36), "Clearing L30 unlocks Triad L31–L35")
+	gbt.cleared_levels["45"] = true
+	_assert(gbt.is_level_unlocked(46) and gbt.is_level_unlocked(50), "Clearing L45 unlocks Apex L46–L50")
+	gbt.advance_trial_time(600.0)
+	_assert(gbt.is_trial_expired() and gbt.is_level_unlocked(5) and not gbt.is_level_unlocked(6), "Trial expiry keeps L01–L05 open and locks L06–L50")
+	_assert(gbt.get_lock_reason(6) == "Full Unlock", "Expired trial shows Full Unlock reason")
+	gbt.unlock_full_game()
+	_assert(gbt.is_level_unlocked(6) and gbt.is_level_unlocked(50), "Full unlock restores gate-unlocked batches")
+	gbt.free()
+
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
