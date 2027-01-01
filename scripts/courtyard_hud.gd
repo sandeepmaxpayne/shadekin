@@ -59,10 +59,21 @@ var _hint_body_lbl: Label
 var _trial_overlay: ColorRect
 var _trial_body_lbl: Label
 
+var _settings_overlay: ColorRect
+var _settings_audio_btn: Button
+var _settings_haptic_btn: Button
+var _archive_overlay: ColorRect
+var _archive_body_lbl: Label
+
 var _splash_overlay: ColorRect
-var _home_overlay: ColorRect
+var _splash_shader_mat: ShaderMaterial
+var _splash_elapsed: float = 0.0
+var _splash_active: bool = false
+var _home_overlay: Control
 var _home_story_btn: Button
+var _home_story_sub: Label
 var _home_daily_btn: Button
+var _home_audio_lbl: Label
 var _home_progress_lbl: Label
 var _home_daily_info: PanelContainer
 var _home_daily_lbl: Label
@@ -200,33 +211,47 @@ func refresh_home_screen() -> void:
 	var next_lvl := GameState.get_next_story_index() + 1
 
 	if cleared >= total:
-		_home_story_btn.text = "Story Mode (50/50 ★)"
+		_home_story_btn.text = "PLAY STORY MODE"
+		if _home_story_sub != null:
+			_home_story_sub.text = "50/50 Complete ★ · Replay Any Level"
 	elif cleared > 0:
-		_home_story_btn.text = "Story Mode (Continue L%02d)" % next_lvl
+		_home_story_btn.text = "PLAY STORY MODE"
+		if _home_story_sub != null:
+			if GameState.is_trial_expired():
+				_home_story_sub.text = "Continue L%02d · Free Slice (L01–L05)" % next_lvl
+			elif GameState.full_game_unlocked:
+				_home_story_sub.text = "Continue L%02d · Batch Unlock" % next_lvl
+			else:
+				_home_story_sub.text = "Continue L%02d · Trial %s" % [next_lvl, GameState.get_trial_time_text()]
 	else:
-		_home_story_btn.text = "Story Mode"
+		_home_story_btn.text = "PLAY STORY MODE"
+		if _home_story_sub != null:
+			_home_story_sub.text = "L01–L05 Free · Batch Unlock"
 
-	# STRICT REQUIREMENT: Daily Challenge ONLY appears beside Story Mode after Level 50 is completed!
-	_home_daily_btn.visible = l50_done
-	_home_daily_info.visible = l50_done
-
+	# Daily Challenge sits beside 50 LEVELS matching the reference screen:
+	# strictly LOCKED until Level 50 is completed, then unlocked & glowing teal!
+	_home_daily_btn.visible = true
+	_home_daily_btn.disabled = not l50_done
 	if l50_done:
-		var seed_txt := str(_daily_preview.get("code", "DAILY"))
-		var mod_txt := str(_daily_preview.get("daily_modifier_label", "Daily Trial"))
 		var done_today := GameState.is_daily_completed(str(_daily_preview.get("daily_date", "")))
-		_home_daily_btn.text = "Daily Challenge ✓" if done_today else "Daily Challenge"
-		_home_daily_lbl.text = "%s · %s  |  Streak: %d  ·  Ember Shards: %d" % [
-			seed_txt, mod_txt, GameState.daily_streak, GameState.ember_shards
-		]
-		_home_progress_lbl.text = "Story Mode Complete (%d/%d) — Daily Challenge Unlocked!" % [cleared, total]
-	elif GameState.is_trial_expired():
-		_home_progress_lbl.text = "10-Min Trial Ended  ·  Free Slice (L01–L05) Open  ·  Cleared: %d/%d" % [cleared, total]
-	elif GameState.full_game_unlocked:
-		var hi_lvl := GameState.get_highest_unlocked_level()
-		_home_progress_lbl.text = "Progress: %d/%d  ·  Unlocked: L01–L%02d  ·  Clear every 5th level for next batch" % [cleared, total, hi_lvl]
+		_home_daily_btn.text = "DAILY CHALLENGE ✓" if done_today else "DAILY CHALLENGE"
+		_style_btn(_home_daily_btn, "daily")
+		_home_daily_btn.custom_minimum_size = Vector2(204, 42)
+		_home_daily_btn.add_theme_font_size_override("font_size", 13)
+		if _home_daily_info != null:
+			_home_daily_info.visible = false
+		if _home_progress_lbl != null:
+			_home_progress_lbl.text = "TAP TO ENTER THE SANCTUM · DAILY UNLOCKED"
 	else:
-		var hi_lvl := GameState.get_highest_unlocked_level()
-		_home_progress_lbl.text = "Free Trial: %s left  ·  Open: L01–L%02d  ·  Clear L05, L10…L45 for next 5 levels" % [GameState.get_trial_time_text(), hi_lvl]
+		_home_daily_btn.text = "🔒 DAILY CHALLENGE"
+		_home_daily_btn.add_theme_stylebox_override("disabled", _box(Color(0.08, 0.11, 0.16, 0.88), Color(0.54, 0.48, 0.36, 0.52), 18, 2, 16, 8))
+		_home_daily_btn.add_theme_color_override("font_disabled_color", Color(0.68, 0.72, 0.78, 0.82))
+		_home_daily_btn.custom_minimum_size = Vector2(204, 42)
+		_home_daily_btn.add_theme_font_size_override("font_size", 12)
+		if _home_daily_info != null:
+			_home_daily_info.visible = false
+		if _home_progress_lbl != null:
+			_home_progress_lbl.text = "TAP TO ENTER THE SANCTUM"
 	update_trial_badge()
 
 func show_home_screen() -> void:
@@ -468,107 +493,208 @@ func _build_ui() -> void:
 			b.pressed.connect(func(): cam_orbit_pressed.emit(dir))
 		ctrl_row.add_child(b)
 
-	# === HOME SCREEN OVERLAY ===
-	_home_overlay = ColorRect.new()
-	_home_overlay.color = Color(0.042, 0.056, 0.105, 0.54)
+	# === HOME SCREEN OVERLAY (Exact illustrated diorama match — NO version text) ===
+	_home_overlay = Control.new()
 	_home_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_home_overlay)
 
-	var hc := CenterContainer.new()
-	hc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_home_overlay.add_child(hc)
+	var home_bg := TextureRect.new()
+	var hbg_tex := load("res://assets/home_bg.png") as Texture2D
+	if hbg_tex != null:
+		home_bg.texture = hbg_tex
+	home_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	home_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	home_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_home_overlay.add_child(home_bg)
 
-	var hcard := PanelContainer.new()
-	hcard.custom_minimum_size = Vector2(580, 0)
-	hcard.add_theme_stylebox_override("panel", _box(Color(0.075, 0.100, 0.168, 0.94), Color(0.96, 0.72, 0.34, 0.48), 24, 1, 34, 28))
-	hc.add_child(hcard)
+	# Subtle dark bottom/top edge scrim so buttons & wordmark pop crisply
+	var top_scrim := ColorRect.new()
+	top_scrim.color = Color(0.03, 0.05, 0.10, 0.24)
+	top_scrim.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_scrim.offset_bottom = 175
+	top_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_overlay.add_child(top_scrim)
 
-	var hcol := VBoxContainer.new()
-	hcol.add_theme_constant_override("separation", 12)
-	hcol.alignment = BoxContainer.ALIGNMENT_CENTER
-	hcard.add_child(hcol)
+	var bot_scrim := ColorRect.new()
+	bot_scrim.color = Color(0.03, 0.05, 0.10, 0.36)
+	bot_scrim.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bot_scrim.offset_top = -175
+	bot_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_overlay.add_child(bot_scrim)
 
-	var heye := Label.new()
-	heye.text = "50 LEVELS · 8 WORLDS · THE SHIFTING SANCTUM"
-	heye.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heye.add_theme_color_override("font_color", COL_AMBER)
-	heye.add_theme_font_size_override("font_size", 10)
-	hcol.add_child(heye)
+	# Top-center carved antique-gold SHADEKIN wordmark + tagline (NO version label!)
+	var top_brand := VBoxContainer.new()
+	top_brand.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_brand.offset_top = 28
+	top_brand.offset_bottom = 198
+	top_brand.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_brand.add_theme_constant_override("separation", 2)
+	top_brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_overlay.add_child(top_brand)
 
-	var htitle := Label.new()
-	htitle.text = "Shadekin"
-	htitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	htitle.add_theme_color_override("font_color", COL_CREAM)
-	htitle.add_theme_font_size_override("font_size", 42)
-	hcol.add_child(htitle)
+	var wm_wrap := CenterContainer.new()
+	wm_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_brand.add_child(wm_wrap)
 
-	var hdesc := Label.new()
-	hdesc.text = "Walk Kira and her living shadow Umbra through 50 shifting, multi-storey stone chambers suspended above a moonlit pagoda abyss."
-	hdesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hdesc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdesc.add_theme_color_override("font_color", COL_MUTED)
-	hdesc.add_theme_font_size_override("font_size", 13)
-	hcol.add_child(hdesc)
+	var wm_rect := TextureRect.new()
+	var wm_tex := load("res://assets/shadekin_wordmark.png") as Texture2D
+	if wm_tex != null:
+		wm_rect.texture = wm_tex
+	wm_rect.custom_minimum_size = Vector2(540, 144)
+	wm_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wm_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	wm_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wm_wrap.add_child(wm_rect)
 
-	# Side-by-side Story Mode & Daily Challenge (Daily Challenge hidden until Level 50 cleared!)
-	var mode_row := HBoxContainer.new()
-	mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	mode_row.add_theme_constant_override("separation", 14)
-	hcol.add_child(mode_row)
+	var htag := Label.new()
+	htag.text = "LIGHT ANCHORS  ·  SHADOWS REMEMBER"
+	htag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	htag.add_theme_color_override("font_color", Color(0.96, 0.87, 0.66))
+	htag.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.12, 0.92))
+	htag.add_theme_constant_override("outline_size", 5)
+	htag.add_theme_font_size_override("font_size", 15)
+	top_brand.add_child(htag)
+
+	# Bottom-center beveled dark-slate & brushed-gold buttons
+	var bot_stack := VBoxContainer.new()
+	bot_stack.anchor_left = 0.5
+	bot_stack.anchor_right = 0.5
+	bot_stack.anchor_top = 1.0
+	bot_stack.anchor_bottom = 1.0
+	bot_stack.offset_left = -230
+	bot_stack.offset_right = 230
+	bot_stack.offset_top = -170
+	bot_stack.offset_bottom = -14
+	bot_stack.alignment = BoxContainer.ALIGNMENT_END
+	bot_stack.add_theme_constant_override("separation", 10)
+	_home_overlay.add_child(bot_stack)
+
+	var story_wrap := CenterContainer.new()
+	bot_stack.add_child(story_wrap)
 
 	_home_story_btn = Button.new()
-	_home_story_btn.text = "Story Mode"
-	_style_btn(_home_story_btn, "primary")
-	_home_story_btn.add_theme_font_size_override("font_size", 14)
-	_home_story_btn.custom_minimum_size = Vector2(220, 48)
+	_home_story_btn.text = "PLAY STORY MODE"
+	_home_story_btn.custom_minimum_size = Vector2(316, 62)
+	_home_story_btn.add_theme_stylebox_override("normal", _box(Color(0.068, 0.132, 0.212, 0.94), Color(0.84, 0.68, 0.38, 0.92), 18, 2, 24, 6))
+	_home_story_btn.add_theme_stylebox_override("hover", _box(Color(0.105, 0.200, 0.305, 0.98), Color(0.98, 0.84, 0.52, 1.0), 18, 2, 24, 6))
+	_home_story_btn.add_theme_stylebox_override("pressed", _box(Color(0.048, 0.095, 0.155, 0.98), Color(0.96, 0.72, 0.34, 1.0), 18, 2, 24, 6))
+	_home_story_btn.add_theme_color_override("font_color", Color(0.98, 0.95, 0.88))
+	_home_story_btn.add_theme_font_size_override("font_size", 19)
 	_home_story_btn.pressed.connect(func():
 		hide_home_screen()
 		story_pressed.emit()
 	)
-	mode_row.add_child(_home_story_btn)
+	story_wrap.add_child(_home_story_btn)
 
-	_home_daily_btn = Button.new()
-	_home_daily_btn.text = "Daily Challenge"
-	_style_btn(_home_daily_btn, "daily")
-	_home_daily_btn.add_theme_font_size_override("font_size", 14)
-	_home_daily_btn.custom_minimum_size = Vector2(210, 48)
-	_home_daily_btn.visible = false # Only shown after Level 50 completion!
-	_home_daily_btn.pressed.connect(func():
-		hide_home_screen()
-		daily_pressed.emit()
-	)
-	mode_row.add_child(_home_daily_btn)
+	# Subtitle directly inside bottom edge of PLAY STORY MODE button
+	_home_story_sub = Label.new()
+	_home_story_sub.text = "L01–L05 Free · Batch Unlock"
+	_home_story_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_home_story_sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_home_story_sub.offset_top = -21
+	_home_story_sub.offset_bottom = -5
+	_home_story_sub.add_theme_color_override("font_color", Color(0.86, 0.82, 0.74, 0.92))
+	_home_story_sub.add_theme_font_size_override("font_size", 10)
+	_home_story_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_story_btn.add_child(_home_story_sub)
 
-	_home_daily_info = PanelContainer.new()
-	_home_daily_info.add_theme_stylebox_override("panel", _box(Color(0.08, 0.22, 0.24, 0.72), Color(0.18, 0.77, 0.71, 0.45), 12, 1, 14, 7))
-	_home_daily_info.visible = false
-	hcol.add_child(_home_daily_info)
+	# Move primary label slightly upward inside the tall button so subtitle never overlaps
+	var s_box_n := _home_story_btn.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+	s_box_n.content_margin_bottom = 18
+	_home_story_btn.add_theme_stylebox_override("normal", s_box_n)
+	var s_box_h := _home_story_btn.get_theme_stylebox("hover").duplicate() as StyleBoxFlat
+	s_box_h.content_margin_bottom = 18
+	_home_story_btn.add_theme_stylebox_override("hover", s_box_h)
+	var s_box_p := _home_story_btn.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
+	s_box_p.content_margin_bottom = 18
+	_home_story_btn.add_theme_stylebox_override("pressed", s_box_p)
 
-	_home_daily_lbl = Label.new()
-	_home_daily_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_home_daily_lbl.add_theme_color_override("font_color", Color(0.75, 0.98, 0.95))
-	_home_daily_lbl.add_theme_font_size_override("font_size", 11)
-	_home_daily_info.add_child(_home_daily_lbl)
-
-	var hsub_row := HBoxContainer.new()
-	hsub_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	hsub_row.add_theme_constant_override("separation", 10)
-	hcol.add_child(hsub_row)
+	var sub_row := HBoxContainer.new()
+	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_row.add_theme_constant_override("separation", 14)
+	bot_stack.add_child(sub_row)
 
 	var hlevels_btn := Button.new()
-	hlevels_btn.text = "Browse 50 Levels"
-	_style_btn(hlevels_btn)
+	hlevels_btn.text = "50 LEVELS"
+	hlevels_btn.custom_minimum_size = Vector2(204, 42)
+	hlevels_btn.add_theme_stylebox_override("normal", _box(Color(0.068, 0.132, 0.212, 0.92), Color(0.82, 0.66, 0.36, 0.82), 18, 2, 16, 8))
+	hlevels_btn.add_theme_stylebox_override("hover", _box(Color(0.11, 0.20, 0.30, 0.96), Color(0.98, 0.82, 0.48, 1.0), 18, 2, 16, 8))
+	hlevels_btn.add_theme_stylebox_override("pressed", _box(Color(0.05, 0.09, 0.15, 0.98), Color(0.96, 0.72, 0.34, 1.0), 18, 2, 16, 8))
+	hlevels_btn.add_theme_color_override("font_color", Color(0.96, 0.93, 0.86))
+	hlevels_btn.add_theme_font_size_override("font_size", 13)
 	hlevels_btn.pressed.connect(func():
 		refresh_level_badges()
 		_levels_overlay.visible = true
 	)
-	hsub_row.add_child(hlevels_btn)
+	sub_row.add_child(hlevels_btn)
+
+	_home_daily_btn = Button.new()
+	_home_daily_btn.text = "🔒 DAILY CHALLENGE"
+	_home_daily_btn.custom_minimum_size = Vector2(204, 42)
+	_home_daily_btn.disabled = true
+	_home_daily_btn.pressed.connect(func():
+		if not GameState.is_level_50_completed():
+			return
+		hide_home_screen()
+		daily_pressed.emit()
+	)
+	sub_row.add_child(_home_daily_btn)
+
+	_home_daily_info = PanelContainer.new()
+	_home_daily_info.visible = false
+	bot_stack.add_child(_home_daily_info)
+	_home_daily_lbl = Label.new()
+	_home_daily_info.add_child(_home_daily_lbl)
 
 	_home_progress_lbl = Label.new()
+	_home_progress_lbl.text = "TAP TO ENTER THE SANCTUM"
 	_home_progress_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_home_progress_lbl.add_theme_color_override("font_color", COL_MUTED)
+	_home_progress_lbl.add_theme_color_override("font_color", Color(0.84, 0.82, 0.78, 0.78))
 	_home_progress_lbl.add_theme_font_size_override("font_size", 11)
-	hcol.add_child(_home_progress_lbl)
+	bot_stack.add_child(_home_progress_lbl)
+
+	# Bottom-left circular gold icon buttons: SETTINGS & AUDIO
+	var bl_row := HBoxContainer.new()
+	bl_row.anchor_left = 0.0
+	bl_row.anchor_right = 0.0
+	bl_row.anchor_top = 1.0
+	bl_row.anchor_bottom = 1.0
+	bl_row.offset_left = 20
+	bl_row.offset_right = 200
+	bl_row.offset_top = -86
+	bl_row.offset_bottom = -12
+	bl_row.add_theme_constant_override("separation", 14)
+	_home_overlay.add_child(bl_row)
+
+	var settings_col := _make_round_home_btn("⚙", "SETTINGS", func():
+		_refresh_settings_modal()
+		_settings_overlay.visible = true
+	)
+	bl_row.add_child(settings_col["box"])
+
+	var audio_col := _make_round_home_btn("♪", "AUDIO", func():
+		audio_toggled.emit()
+	)
+	_home_audio_lbl = audio_col["label"]
+	bl_row.add_child(audio_col["box"])
+
+	# Bottom-right circular gold icon button: TRUST ARCHIVE
+	var br_wrap := Control.new()
+	br_wrap.anchor_left = 1.0
+	br_wrap.anchor_right = 1.0
+	br_wrap.anchor_top = 1.0
+	br_wrap.anchor_bottom = 1.0
+	br_wrap.offset_left = -114
+	br_wrap.offset_right = -18
+	br_wrap.offset_top = -86
+	br_wrap.offset_bottom = -12
+	_home_overlay.add_child(br_wrap)
+
+	var archive_col := _make_round_home_btn("📜", "TRUST ARCHIVE", func():
+		_refresh_archive_modal()
+		_archive_overlay.visible = true
+	)
+	br_wrap.add_child(archive_col["box"])
 
 	# === END / NEXT LEVEL OVERLAY ===
 	_end_overlay = ColorRect.new()
@@ -849,9 +975,151 @@ func _build_hint_panel() -> void:
 	foot.add_theme_font_size_override("font_size", 10)
 	hcol.add_child(foot)
 
+func _make_round_home_btn(icon_txt: String, caption_txt: String, on_press: Callable) -> Dictionary:
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 4)
+	var btn := Button.new()
+	btn.text = icon_txt
+	btn.custom_minimum_size = Vector2(48, 48)
+	btn.add_theme_stylebox_override("normal", _box(Color(0.068, 0.118, 0.192, 0.92), Color(0.84, 0.68, 0.36, 0.88), 24, 2, 0, 0))
+	btn.add_theme_stylebox_override("hover", _box(Color(0.115, 0.195, 0.295, 0.96), Color(0.98, 0.84, 0.50, 1.0), 24, 2, 0, 0))
+	btn.add_theme_stylebox_override("pressed", _box(Color(0.050, 0.088, 0.145, 0.98), Color(0.96, 0.72, 0.34, 1.0), 24, 2, 0, 0))
+	btn.add_theme_color_override("font_color", Color(0.96, 0.86, 0.62))
+	btn.add_theme_font_size_override("font_size", 20)
+	btn.pressed.connect(on_press)
+	var wrap := CenterContainer.new()
+	wrap.add_child(btn)
+	col.add_child(wrap)
+	var lbl := Label.new()
+	lbl.text = caption_txt
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_color_override("font_color", Color(0.92, 0.89, 0.82, 0.92))
+	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.10, 0.9))
+	lbl.add_theme_constant_override("outline_size", 3)
+	lbl.add_theme_font_size_override("font_size", 9)
+	col.add_child(lbl)
+	return {"box": col, "btn": btn, "label": lbl}
+
+func _build_settings_modal() -> void:
+	_settings_overlay = ColorRect.new()
+	_settings_overlay.color = Color(0.035, 0.048, 0.092, 0.78)
+	_settings_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_overlay.visible = false
+	add_child(_settings_overlay)
+
+	var sc := CenterContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_overlay.add_child(sc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(380, 0)
+	card.add_theme_stylebox_override("panel", _box(Color(0.075, 0.102, 0.172, 0.98), Color(0.84, 0.68, 0.38, 0.72), 20, 1, 26, 22))
+	sc.add_child(card)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	card.add_child(col)
+
+	var title := Label.new()
+	title.text = "SETTINGS"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", COL_AMBER)
+	title.add_theme_font_size_override("font_size", 16)
+	col.add_child(title)
+
+	_settings_audio_btn = Button.new()
+	_style_btn(_settings_audio_btn)
+	_settings_audio_btn.pressed.connect(func():
+		audio_toggled.emit()
+		_refresh_settings_modal()
+	)
+	col.add_child(_settings_audio_btn)
+
+	_settings_haptic_btn = Button.new()
+	_style_btn(_settings_haptic_btn)
+	_settings_haptic_btn.pressed.connect(func():
+		GameState.haptics_enabled = not GameState.haptics_enabled
+		GameState.save_progress()
+		_refresh_settings_modal()
+	)
+	col.add_child(_settings_haptic_btn)
+
+	var close_btn := Button.new()
+	close_btn.text = "Close"
+	_style_btn(close_btn, "primary")
+	close_btn.pressed.connect(func(): _settings_overlay.visible = false)
+	col.add_child(close_btn)
+
+func _refresh_settings_modal() -> void:
+	if _settings_audio_btn != null:
+		_settings_audio_btn.text = "Audio: Off" if GameState.muted else "Audio: On"
+	if _settings_haptic_btn != null:
+		_settings_haptic_btn.text = "Haptics: On" if GameState.haptics_enabled else "Haptics: Off"
+
+func _build_archive_modal() -> void:
+	_archive_overlay = ColorRect.new()
+	_archive_overlay.color = Color(0.035, 0.048, 0.092, 0.78)
+	_archive_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_archive_overlay.visible = false
+	add_child(_archive_overlay)
+
+	var ac := CenterContainer.new()
+	ac.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_archive_overlay.add_child(ac)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(440, 0)
+	card.add_theme_stylebox_override("panel", _box(Color(0.075, 0.102, 0.172, 0.98), Color(0.84, 0.68, 0.38, 0.72), 20, 1, 28, 22))
+	ac.add_child(card)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	card.add_child(col)
+
+	var title := Label.new()
+	title.text = "TRUST ARCHIVE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", COL_AMBER)
+	title.add_theme_font_size_override("font_size", 16)
+	col.add_child(title)
+
+	_archive_body_lbl = Label.new()
+	_archive_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_archive_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_archive_body_lbl.add_theme_color_override("font_color", COL_CREAM)
+	_archive_body_lbl.add_theme_font_size_override("font_size", 13)
+	col.add_child(_archive_body_lbl)
+
+	var close_btn := Button.new()
+	close_btn.text = "Close"
+	_style_btn(close_btn, "primary")
+	close_btn.pressed.connect(func(): _archive_overlay.visible = false)
+	col.add_child(close_btn)
+
+func _refresh_archive_modal() -> void:
+	if _archive_body_lbl == null:
+		return
+	var cleared := GameState.get_cleared_count()
+	var hi_lvl := GameState.get_highest_unlocked_level()
+	var hi_batch := GameState.get_batch_number(hi_lvl)
+	var trial_txt := "Full Game Unlocked" if GameState.full_game_unlocked else ("Trial Ended (Free Slice L01–L05)" if GameState.is_trial_expired() else "Free Trial: %s left" % GameState.get_trial_time_text())
+	var daily_txt := "Unlocked ★ (Streak: %d · Shards: %d)" % [GameState.daily_streak, GameState.ember_shards] if GameState.is_level_50_completed() else "Locked — Clear Level 50"
+	_archive_body_lbl.text = (
+		"Story Progress: %d / 50 Levels\n" % cleared +
+		"Open Batches: B1–B%d (L01–L%02d)\n" % [hi_batch, hi_lvl] +
+		"Current Trust: %d%%\n" % GameState.trust +
+		"Echo Chimes Found: %d\n" % GameState.echo_count +
+		"Access: %s\n" % trial_txt +
+		"Daily Challenge: %s" % daily_txt
+	)
+
 func _build_splash_screen() -> void:
+	_build_settings_modal()
+	_build_archive_modal()
+
 	_splash_overlay = ColorRect.new()
-	_splash_overlay.color = Color(0.047, 0.063, 0.110, 1.0)
+	_splash_overlay.color = Color(0.047, 0.059, 0.110, 1.0)
 	_splash_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_splash_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_splash_overlay)
@@ -862,45 +1130,67 @@ func _build_splash_screen() -> void:
 
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 14)
+	col.add_theme_constant_override("separation", 10)
 	center.add_child(col)
 
-	var logo_wrap := CenterContainer.new()
-	col.add_child(logo_wrap)
+	# Precision medallion: Kira holding lantern -> Umbra shadow slowly emerges out of her!
+	var med_wrap := CenterContainer.new()
+	col.add_child(med_wrap)
 
-	var halo := Panel.new()
-	halo.custom_minimum_size = Vector2(180, 180)
-	halo.pivot_offset = Vector2(90, 90)
-	halo.add_theme_stylebox_override("panel", _box(Color(0.96, 0.72, 0.34, 0.12), Color(0.96, 0.72, 0.34, 0.62), 90, 2, 0, 0))
-	logo_wrap.add_child(halo)
+	var med_holder := Control.new()
+	med_holder.custom_minimum_size = Vector2(316, 316)
+	med_holder.pivot_offset = Vector2(158, 158)
+	med_wrap.add_child(med_holder)
 
-	var logo := TextureRect.new()
-	var tex := load("res://assets/icon_192.png") as Texture2D
-	if tex != null:
-		logo.texture = tex
-	logo.custom_minimum_size = Vector2(132, 132)
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.pivot_offset = Vector2(66, 66)
-	logo.scale = Vector2(0.65, 0.65)
-	logo.modulate.a = 0.0
-	logo_wrap.add_child(logo)
+	var kira_base := TextureRect.new()
+	var kira_tex := load("res://assets/splash_kira.png") as Texture2D
+	if kira_tex != null:
+		kira_base.texture = kira_tex
+	kira_base.set_anchors_preset(Control.PRESET_FULL_RECT)
+	kira_base.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	kira_base.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	kira_base.modulate.a = 0.0
+	med_holder.add_child(kira_base)
 
-	var s_title := Label.new()
-	s_title.text = "SHADEKIN"
-	s_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	s_title.add_theme_color_override("font_color", COL_CREAM)
-	s_title.add_theme_font_size_override("font_size", 36)
-	s_title.modulate.a = 0.0
-	col.add_child(s_title)
+	var full_reveal := TextureRect.new()
+	var full_tex := load("res://assets/splash_full.png") as Texture2D
+	if full_tex != null:
+		full_reveal.texture = full_tex
+	full_reveal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	full_reveal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	full_reveal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var emerge_sh := load("res://shaders/shadow_emerge.gdshader") as Shader
+	if emerge_sh != null:
+		_splash_shader_mat = ShaderMaterial.new()
+		_splash_shader_mat.shader = emerge_sh
+		_splash_shader_mat.set_shader_parameter("progress", 0.0)
+		_splash_shader_mat.set_shader_parameter("time_sec", 0.0)
+		full_reveal.material = _splash_shader_mat
+	med_holder.add_child(full_reveal)
+
+	var wm_wrap := CenterContainer.new()
+	col.add_child(wm_wrap)
+
+	var s_wm := TextureRect.new()
+	var wm_tex := load("res://assets/shadekin_wordmark.png") as Texture2D
+	if wm_tex != null:
+		s_wm.texture = wm_tex
+	s_wm.custom_minimum_size = Vector2(440, 118)
+	s_wm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	s_wm.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	s_wm.modulate.a = 0.0
+	wm_wrap.add_child(s_wm)
 
 	var s_sub := Label.new()
-	s_sub.text = "THE SHIFTING SANCTUM"
+	s_sub.text = "LIGHT ANCHORS  ·  SHADOWS REMEMBER"
 	s_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	s_sub.add_theme_color_override("font_color", COL_AMBER)
-	s_sub.add_theme_font_size_override("font_size", 12)
+	s_sub.add_theme_color_override("font_color", Color(0.95, 0.84, 0.62))
+	s_sub.add_theme_font_size_override("font_size", 13)
 	s_sub.modulate.a = 0.0
 	col.add_child(s_sub)
+
+	_splash_elapsed = 0.0
+	_splash_active = true
 
 	_splash_overlay.gui_input.connect(func(ev: InputEvent):
 		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
@@ -909,26 +1199,32 @@ func _build_splash_screen() -> void:
 
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(logo, "scale", Vector2.ONE, 0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(logo, "modulate:a", 1.0, 0.55)
-	tw.tween_property(halo, "scale", Vector2(1.22, 1.22), 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(halo, "modulate:a", 0.35, 1.4)
-	tw.tween_property(s_title, "modulate:a", 1.0, 0.6).set_delay(0.25)
-	tw.tween_property(s_sub, "modulate:a", 1.0, 0.6).set_delay(0.45)
+	tw.tween_property(kira_base, "modulate:a", 1.0, 0.55)
+	tw.tween_property(med_holder, "scale", Vector2(1.03, 1.03), 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s_wm, "modulate:a", 1.0, 1.1).set_delay(1.25)
+	tw.tween_property(s_sub, "modulate:a", 1.0, 0.9).set_delay(1.85)
 
-	get_tree().create_timer(2.3).timeout.connect(_dismiss_splash)
+	get_tree().create_timer(4.2).timeout.connect(_dismiss_splash)
 
 func _dismiss_splash() -> void:
 	if _splash_overlay == null or not _splash_overlay.visible:
 		return
+	_splash_active = false
 	var tw := create_tween()
-	tw.tween_property(_splash_overlay, "modulate:a", 0.0, 0.45)
+	tw.tween_property(_splash_overlay, "modulate:a", 0.0, 0.55)
 	tw.tween_callback(func():
 		if _splash_overlay != null:
 			_splash_overlay.visible = false
 	)
 
 func _process(delta: float) -> void:
+	if _splash_active and _splash_shader_mat != null:
+		_splash_elapsed += delta
+		# Wait 0.45s showing Kira holding the lantern calmly, then slowly emerge Umbra over 2.6s!
+		var raw_p := clampf((_splash_elapsed - 0.45) / 2.6, 0.0, 1.0)
+		var smooth_p := raw_p * raw_p * (3.0 - 2.0 * raw_p)
+		_splash_shader_mat.set_shader_parameter("progress", smooth_p)
+		_splash_shader_mat.set_shader_parameter("time_sec", _splash_elapsed)
 	if _whisper_timer > 0.0:
 		_whisper_timer -= delta
 		if _whisper_timer <= 0.0:
@@ -1009,6 +1305,10 @@ func set_trust(val: int) -> void:
 
 func set_audio_label(muted: bool) -> void:
 	_audio_btn.text = "♪ Off" if muted else "♪ On"
+	if _home_audio_lbl != null:
+		_home_audio_lbl.text = "MUTED" if muted else "AUDIO"
+	if _settings_audio_btn != null:
+		_settings_audio_btn.text = "Audio: Off" if muted else "Audio: On"
 
 func show_whisper(speaker: String, text: String, duration: float = 4.6) -> void:
 	_whisper_speaker.text = speaker
