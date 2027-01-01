@@ -45,6 +45,9 @@ var _door_right: MeshInstance3D
 var _door_glow_mat: StandardMaterial3D
 var _sw_body_mat: StandardMaterial3D
 var _sw_shadow_mat: StandardMaterial3D
+var _sw_body_rune: MeshInstance3D
+var _sw_shadow_rune: MeshInstance3D
+var _dust_particles: CPUParticles3D
 var _lure_node: Node3D
 var _glare_node: Node3D
 var _glare_twin_node: Node3D
@@ -58,6 +61,7 @@ var _kira_target: Vector3 = Vector3(-2.4, 0.0, 0.85)
 var _kira_phase: float = 0.0
 
 var _umbra: Node3D
+var _umbra_eye_mat: StandardMaterial3D
 var _umbra_badge: Label3D
 var _umbra_pos: Vector3 = Vector3(-1.8, 0.0, -0.4)
 var _umbra_wall: bool = false
@@ -131,22 +135,31 @@ func _ready() -> void:
 func _setup_env() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.082, 0.110, 0.180)
+	env.background_color = Color(0.072, 0.098, 0.168)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.36, 0.42, 0.62)
-	env.ambient_light_energy = 0.58
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_color = Color(0.38, 0.46, 0.68)
+	env.ambient_light_energy = 0.62
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.08
+	env.glow_enabled = true
+	env.glow_intensity = 0.58
+	env.glow_strength = 0.85
+	env.glow_bloom = 0.18
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.14
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.110, 0.145, 0.235)
-	env.fog_density = 0.011
+	env.fog_light_color = Color(0.105, 0.142, 0.240)
+	env.fog_density = 0.013
 
 	_world_env = WorldEnvironment.new()
 	_world_env.environment = env
 	add_child(_world_env)
 
 	_moon_light = DirectionalLight3D.new()
-	_moon_light.light_color = Color(0.72, 0.80, 1.0)
-	_moon_light.light_energy = 0.55
+	_moon_light.light_color = Color(0.68, 0.78, 1.0)
+	_moon_light.light_energy = 0.64
 	_moon_light.shadow_enabled = false
 	_moon_light.rotation_degrees = Vector3(-40.0, 30.0, 0.0)
 	add_child(_moon_light)
@@ -356,21 +369,26 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 	root.position = origin
 	_level_root.add_child(root)
 
-	var stone_a := _mat(pal["stone_a"])
-	var stone_b := _mat(pal["stone_b"])
-	var wall_mat := _mat(pal["wall"])
-	var trim_mat := _mat(pal["trim"], 0.72)
+	var w_num := int(_level["world"])
+	var stone_a := VisualFactory.make_stone_material("w%d_fa" % w_num, pal["stone_a"], 11 + w_num, 2, 2, Vector3(1.0, 1.0, 1.0))
+	var stone_b := VisualFactory.make_stone_material("w%d_fb" % w_num, pal["stone_b"], 29 + w_num, 2, 2, Vector3(1.0, 1.0, 1.0))
+	var wall_mat := VisualFactory.make_stone_material("w%d_wall" % w_num, pal["wall"], 47 + w_num, 5, 4, Vector3(2.2, 1.2, 1.0))
+	var trim_mat := VisualFactory.make_stone_material("w%d_trim" % w_num, pal["trim"], 63 + w_num, 2, 3, Vector3(1.4, 1.0, 1.0))
+	var dark_stone := VisualFactory.make_stone_material("w%d_dark" % w_num, Color(0.28, 0.27, 0.32), 81 + w_num, 3, 4, Vector3(2.0, 1.0, 1.0))
 	var accent_col: Color = pal["accent"]
-	var brass_mat := _mat(Color(0.80, 0.58, 0.26), 0.34, 0.78)
-	var dark_stone := _mat(Color(0.32, 0.30, 0.34))
+	var brass_mat := _mat(Color(0.84, 0.62, 0.28), 0.28, 0.86)
+	var iron_mat := _mat(Color(0.20, 0.21, 0.25), 0.48, 0.72)
+	var moss_mat := _mat(Color(0.20, 0.34, 0.22), 0.94, 0.0)
 	var is_shifting := str(b["shift_mode"]) != "ANCHORED"
 	var is_converge := str(b["shift_mode"]).begins_with("CONVERGE")
 
-	# 1. Floating Infinity Castle underside & plinth
-	_add_box(root, Vector3(0.0, -0.55, -0.2), Vector3(CourtyardData.BLOCK_W + 0.5, 1.05, CourtyardData.BLOCK_D + 0.6), dark_stone)
+	# 1. Floating Infinity Castle underside & stepped stone plinth
+	_add_box(root, Vector3(0.0, -0.56, -0.2), Vector3(CourtyardData.BLOCK_W + 0.6, 1.06, CourtyardData.BLOCK_D + 0.65), dark_stone)
 	var under_col := Color(0.92, 0.42, 0.52) if is_converge else (Color(0.65, 0.54, 0.98) if is_shifting else accent_col)
-	var rail_trim_mat := _mat(under_col, 0.4, 0.2, under_col, 0.52 if is_shifting else 0.22)
-	_add_box(root, Vector3(0.0, -1.12, -0.2), Vector3(CourtyardData.BLOCK_W - 0.6, 0.14, CourtyardData.BLOCK_D - 0.4), rail_trim_mat)
+	var rail_trim_mat := _mat(under_col, 0.36, 0.25, under_col, 0.85 if is_shifting else 0.32)
+	_add_box(root, Vector3(0.0, -1.14, -0.2), Vector3(CourtyardData.BLOCK_W - 0.5, 0.14, CourtyardData.BLOCK_D - 0.35), rail_trim_mat)
+	# Subtle corner bevel trim skirt
+	_add_box(root, Vector3(0.0, -0.02, CourtyardData.BLOCK_D * 0.5 + 0.08), Vector3(CourtyardData.BLOCK_W + 0.7, 0.16, 0.26), trim_mat)
 
 	var tw := CourtyardData.BLOCK_W / 7.0
 	var td := CourtyardData.BLOCK_D / 5.0
@@ -378,110 +396,196 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 		for cx in range(7):
 			var px := -CourtyardData.BLOCK_W * 0.5 + (float(cx) + 0.5) * tw
 			var pz := -CourtyardData.BLOCK_D * 0.5 + (float(rz) + 0.5) * td
-			_add_box(root, Vector3(px, 0.01, pz), Vector3(tw - 0.03, 0.04, td - 0.03), stone_a if (cx + rz) % 2 == 0 else stone_b)
+			_add_box(root, Vector3(px, 0.01, pz), Vector3(tw - 0.035, 0.05, td - 0.035), stone_a if (cx + rz) % 2 == 0 else stone_b)
 
-	# 2. Back wall + pilasters + arched windows
-	_add_box(root, Vector3(0.0, 1.95, CourtyardData.WALL_Z - 0.36), Vector3(CourtyardData.BLOCK_W + 0.5, CourtyardData.WALL_H, 0.72), wall_mat)
-	for px in [-3.95, -1.42, 1.42, 3.95]:
-		_add_box(root, Vector3(px, 2.08, CourtyardData.WALL_Z + 0.06), Vector3(0.50, 4.16, 0.24), trim_mat)
-		_add_box(root, Vector3(px, 4.18, CourtyardData.WALL_Z + 0.02), Vector3(0.68, 0.20, 0.46), trim_mat)
-	_add_box(root, Vector3(0.0, 3.95, CourtyardData.WALL_Z - 0.32), Vector3(CourtyardData.BLOCK_W + 0.7, 0.22, 0.88), trim_mat)
+	# 2. Carved masonry back wall + pilasters + stepped pagoda roof eaves + arched mullioned windows
+	_add_box(root, Vector3(0.0, 1.98, CourtyardData.WALL_Z - 0.36), Vector3(CourtyardData.BLOCK_W + 0.55, CourtyardData.WALL_H, 0.72), wall_mat)
+	for px in [-3.98, -1.46, 1.46, 3.98]:
+		_add_box(root, Vector3(px, 2.08, CourtyardData.WALL_Z + 0.08), Vector3(0.54, 4.18, 0.30), trim_mat)
+		_add_box(root, Vector3(px, 0.18, CourtyardData.WALL_Z + 0.12), Vector3(0.66, 0.34, 0.38), trim_mat)
+		_add_box(root, Vector3(px, 4.18, CourtyardData.WALL_Z + 0.04), Vector3(0.74, 0.22, 0.50), trim_mat)
+	# Stepped pagoda eaves
+	_add_box(root, Vector3(0.0, 4.00, CourtyardData.WALL_Z - 0.24), Vector3(CourtyardData.BLOCK_W + 1.0, 0.22, 1.15), trim_mat)
+	_add_box(root, Vector3(0.0, 4.24, CourtyardData.WALL_Z - 0.12), Vector3(CourtyardData.BLOCK_W + 1.45, 0.16, 1.45), dark_stone)
+	_add_box(root, Vector3(0.0, 4.42, CourtyardData.WALL_Z - 0.22), Vector3(CourtyardData.BLOCK_W + 0.9, 0.14, 1.02), brass_mat)
 
-	var win_mat := _mat(accent_col.darkened(0.25), 0.3, 0.1, accent_col, 0.45)
-	for wx in [-2.68, 2.68]:
-		_add_box(root, Vector3(wx, 2.45, CourtyardData.WALL_Z + 0.03), Vector3(0.95, 1.50, 0.06), win_mat)
+	# Arched twilight windows with dark mullions & soft glow
+	var win_mat := _mat(accent_col.darkened(0.18), 0.2, 0.05, accent_col, 0.95)
+	for wx in [-2.72, 2.72]:
+		_add_box(root, Vector3(wx, 2.48, CourtyardData.WALL_Z + 0.02), Vector3(1.12, 1.66, 0.10), iron_mat)
+		_add_box(root, Vector3(wx, 2.48, CourtyardData.WALL_Z + 0.05), Vector3(0.94, 1.46, 0.06), win_mat)
+		# Mullion crossbars
+		_add_box(root, Vector3(wx, 2.48, CourtyardData.WALL_Z + 0.09), Vector3(0.06, 1.48, 0.05), iron_mat)
+		_add_box(root, Vector3(wx, 2.52, CourtyardData.WALL_Z + 0.09), Vector3(0.96, 0.06, 0.05), iron_mat)
+		# Arched sill & lintel
+		_add_box(root, Vector3(wx, 1.64, CourtyardData.WALL_Z + 0.12), Vector3(1.26, 0.14, 0.22), trim_mat)
+		_add_box(root, Vector3(wx, 3.36, CourtyardData.WALL_Z + 0.10), Vector3(1.26, 0.16, 0.22), trim_mat)
 
-	_add_box(root, Vector3(-CourtyardData.BLOCK_W * 0.5 - 0.22, 1.25, -1.8), Vector3(0.42, 2.5, 3.0), wall_mat)
-	_add_box(root, Vector3(CourtyardData.BLOCK_W * 0.5 + 0.22, 1.05, -2.0), Vector3(0.42, 2.1, 2.6), wall_mat)
+	# Stepped ruined side walls + mossy vine clusters
+	_add_box(root, Vector3(-CourtyardData.BLOCK_W * 0.5 - 0.22, 1.30, -1.8), Vector3(0.46, 2.6, 3.1), wall_mat)
+	_add_box(root, Vector3(-CourtyardData.BLOCK_W * 0.5 - 0.22, 0.65, 0.65), Vector3(0.46, 1.3, 2.0), wall_mat)
+	_add_box(root, Vector3(CourtyardData.BLOCK_W * 0.5 + 0.22, 1.08, -2.0), Vector3(0.46, 2.16, 2.7), wall_mat)
+	_add_box(root, Vector3(CourtyardData.BLOCK_W * 0.5 + 0.22, 0.48, 0.6), Vector3(0.46, 0.96, 2.5), wall_mat)
+	# Subtle moss/vine clusters
+	for vpos in [Vector3(-4.18, 2.5, -2.6), Vector3(-4.18, 1.7, -1.2), Vector3(4.18, 2.1, -2.9), Vector3(-3.75, 3.55, CourtyardData.WALL_Z + 0.22), Vector3(3.65, 3.25, CourtyardData.WALL_Z + 0.22)]:
+		_add_box(root, vpos, Vector3(0.28, 0.55, 0.22), moss_mat)
 
-	# 3. Shoji Portal OR Dawn Door
+	# Corner stone braziers with glowing warm embers
+	var ember_mat := _mat(Color(1.0, 0.78, 0.42), 0.2, 0.0, Color(1.0, 0.58, 0.18), 2.8)
+	for bx in [-3.88, 3.88]:
+		var bz := CourtyardData.WALL_Z + 0.85
+		_add_box(root, Vector3(bx, 0.42, bz), Vector3(0.46, 0.84, 0.46), trim_mat)
+		_add_box(root, Vector3(bx, 0.88, bz), Vector3(0.58, 0.16, 0.58), iron_mat)
+		var em := MeshInstance3D.new()
+		var esm := SphereMesh.new()
+		esm.radius = 0.16
+		esm.height = 0.24
+		em.mesh = esm
+		em.position = Vector3(bx, 1.02, bz)
+		em.material_override = ember_mat
+		root.add_child(em)
+
+	# 3. Carved Shoji Portal OR Temple Dawn Door
 	var is_gate := bool(b["is_gate_block"])
 	var has_shoji := bool(b["shoji_portal"]) and not is_gate
-	_add_box(root, Vector3(0.0, 1.32, CourtyardData.WALL_Z + 0.02), Vector3(2.05, 2.68, 0.14), brass_mat)
-	var d_glow_mat := _mat(Color(0.22, 0.26, 0.38), 0.4, 0.0, Color(0.18, 0.77, 0.71) if has_shoji else Color(0.96, 0.74, 0.36), 0.22)
-	_add_box(root, Vector3(0.0, 1.26, CourtyardData.WALL_Z + 0.05), Vector3(1.68, 2.48, 0.08), d_glow_mat)
-	var leaf_col := Color(0.84, 0.80, 0.72) if has_shoji else Color(0.28, 0.24, 0.22)
-	var leaf_mat := _mat(leaf_col, 0.65, 0.15, Color(0.96, 0.82, 0.58) if has_shoji else Color(0, 0, 0), 0.16 if has_shoji else 0.0)
-	var d_left := _add_box(root, Vector3(-0.42, 1.26, CourtyardData.WALL_Z + 0.10), Vector3(0.82, 2.46, 0.09), leaf_mat)
-	var d_right := _add_box(root, Vector3(0.42, 1.26, CourtyardData.WALL_Z + 0.10), Vector3(0.82, 2.46, 0.09), leaf_mat)
+	_add_box(root, Vector3(0.0, 1.34, CourtyardData.WALL_Z + 0.04), Vector3(2.18, 2.74, 0.18), brass_mat)
+	_add_box(root, Vector3(0.0, 2.78, CourtyardData.WALL_Z + 0.12), Vector3(2.44, 0.18, 0.30), trim_mat)
+	var d_glow_mat := _mat(Color(0.20, 0.25, 0.36), 0.35, 0.0, Color(0.18, 0.77, 0.71) if has_shoji else Color(1.0, 0.76, 0.38), 0.32)
+	_add_box(root, Vector3(0.0, 1.26, CourtyardData.WALL_Z + 0.06), Vector3(1.68, 2.48, 0.08), d_glow_mat)
+	var leaf_col := Color(0.92, 0.86, 0.74) if has_shoji else Color(0.32, 0.25, 0.20)
+	var leaf_mat := VisualFactory.make_door_material(leaf_col, has_shoji)
+	var d_left := _add_box(root, Vector3(-0.42, 1.26, CourtyardData.WALL_Z + 0.12), Vector3(0.82, 2.46, 0.10), leaf_mat)
+	var d_right := _add_box(root, Vector3(0.42, 1.26, CourtyardData.WALL_Z + 0.12), Vector3(0.82, 2.46, 0.10), leaf_mat)
 
 	var sign_lbl := Label3D.new()
-	sign_lbl.position = Vector3(0.0, 3.05, CourtyardData.WALL_Z + 0.20)
+	sign_lbl.position = Vector3(0.0, 3.16, CourtyardData.WALL_Z + 0.24)
 	var role_txt := str(b.get("role", ""))
 	sign_lbl.text = "%s · %s" % [str(b["id"]), "EXIT GATE" if is_gate else (role_txt.replace("_", " ") if not role_txt.is_empty() else "BRIDGE GATE")]
-	sign_lbl.font_size = 32
+	sign_lbl.font_size = 30
 	sign_lbl.pixel_size = 0.006
 	sign_lbl.modulate = Color(0.98, 0.84, 0.52) if is_gate else Color(0.55, 0.94, 0.90)
 	root.add_child(sign_lbl)
 
-	# 4. Switches (Kira floor plate + Umbra wall seal)
-	var sw_b_mat := _mat(Color(0.96, 0.72, 0.34, 0.88), 0.4, 0.2, Color(0.96, 0.72, 0.34), 0.32)
+	# 4. Switches with glowing concentric procedural rune seals!
+	var sw_b_mat := _mat(Color(0.96, 0.72, 0.34, 0.90), 0.35, 0.28, Color(0.96, 0.72, 0.34), 0.45)
 	var sb_pos: Vector3 = b["sw_body"]
-	_add_box(root, Vector3(sb_pos.x, 0.05, sb_pos.z), Vector3(1.26, 0.06, 1.26), sw_b_mat)
+	_add_box(root, Vector3(sb_pos.x, 0.05, sb_pos.z), Vector3(1.32, 0.07, 1.32), sw_b_mat)
+	var sw_b_rune := MeshInstance3D.new()
+	var bqm := QuadMesh.new()
+	bqm.size = Vector2(1.55, 1.55)
+	sw_b_rune.mesh = bqm
+	sw_b_rune.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	sw_b_rune.position = Vector3(sb_pos.x, 0.10, sb_pos.z)
+	sw_b_rune.material_override = VisualFactory.make_rune_material(Color(1.0, 0.78, 0.36), 1.4)
+	root.add_child(sw_b_rune)
 
-	var sw_s_mat := _mat(Color(0.44, 0.52, 0.92), 0.4, 0.2, Color(0.52, 0.60, 0.98), 0.42)
+	var sw_s_mat := _mat(Color(0.46, 0.54, 0.96), 0.35, 0.25, Color(0.54, 0.62, 1.0), 0.65)
 	var ss_pos: Vector3 = b["sw_shadow"]
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.38
-	tm.outer_radius = 0.54
+	tm.inner_radius = 0.40
+	tm.outer_radius = 0.55
 	ring.mesh = tm
 	ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	ring.position = Vector3(ss_pos.x, ss_pos.y, CourtyardData.WALL_Z + 0.07)
+	ring.position = Vector3(ss_pos.x, ss_pos.y, CourtyardData.WALL_Z + 0.08)
 	ring.material_override = sw_s_mat
 	root.add_child(ring)
 
-	# 5. Overhead brass rail & swinging Amber Lantern
+	var sw_s_rune := MeshInstance3D.new()
+	var sqm := QuadMesh.new()
+	sqm.size = Vector2(1.48, 1.48)
+	sw_s_rune.mesh = sqm
+	sw_s_rune.position = Vector3(ss_pos.x, ss_pos.y, CourtyardData.WALL_Z + 0.11)
+	sw_s_rune.material_override = VisualFactory.make_rune_material(Color(0.68, 0.58, 1.0), 1.8)
+	root.add_child(sw_s_rune)
+
+	# 5. Overhead brass rail & detailed swinging Amber Lantern cage + volumetric beam cone
 	_add_box(root, Vector3(-3.75, 1.15, CourtyardData.LAMP_Z), Vector3(0.20, 2.30, 0.20), brass_mat)
 	_add_box(root, Vector3(3.75, 1.15, CourtyardData.LAMP_Z), Vector3(0.20, 2.30, 0.20), brass_mat)
-	_add_box(root, Vector3(0.0, 2.30, CourtyardData.LAMP_Z), Vector3(7.7, 0.08, 0.08), brass_mat)
+	_add_box(root, Vector3(0.0, 2.30, CourtyardData.LAMP_Z), Vector3(7.7, 0.09, 0.09), brass_mat)
 
 	var lp := Node3D.new()
 	lp.position = Vector3(float(b["lamp_start"]), 2.30, CourtyardData.LAMP_Z)
 	root.add_child(lp)
-	_add_box(lp, Vector3(0.0, -0.22, 0.0), Vector3(0.04, 0.44, 0.04), brass_mat)
+	_add_box(lp, Vector3(0.0, -0.20, 0.0), Vector3(0.04, 0.40, 0.04), iron_mat)
+	# Lantern brass cap & base
+	_add_box(lp, Vector3(0.0, -0.32, 0.0), Vector3(0.42, 0.07, 0.42), brass_mat)
+	_add_box(lp, Vector3(0.0, -0.62, 0.0), Vector3(0.36, 0.06, 0.36), brass_mat)
+	for sx in [-0.16, 0.16]:
+		for sz in [-0.16, 0.16]:
+			_add_box(lp, Vector3(sx, -0.47, sz), Vector3(0.03, 0.30, 0.03), iron_mat)
 
 	var lo := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.22
-	sm.height = 0.44
+	sm.radius = 0.18
+	sm.height = 0.30
 	lo.mesh = sm
-	lo.position = Vector3(0.0, -0.45, 0.0)
-	lo.material_override = _mat(Color(1.0, 0.92, 0.70), 0.2, 0.0, Color(0.96, 0.72, 0.34), 2.3)
+	lo.position = Vector3(0.0, -0.47, 0.0)
+	lo.material_override = _mat(Color(1.0, 0.94, 0.72), 0.15, 0.0, Color(1.0, 0.78, 0.36), 3.4)
 	lp.add_child(lo)
 
 	var ll := SpotLight3D.new()
-	ll.light_color = Color(1.0, 0.80, 0.48)
-	ll.light_energy = 10.0 if idx == 0 else 4.2
-	ll.spot_range = 16.0
-	ll.spot_angle = 62.0
+	ll.light_color = Color(1.0, 0.79, 0.46)
+	ll.light_energy = 12.5 if idx == 0 else 4.8
+	ll.spot_range = 17.5
+	ll.spot_angle = 64.0
+	ll.spot_attenuation = 0.95
 	ll.shadow_enabled = (idx == 0)
-	ll.position = Vector3(0.0, -0.45, 0.0)
+	ll.position = Vector3(0.0, -0.47, 0.0)
 	lp.add_child(ll)
 
-	# 6. Optional Chime Lure + Safe Alcove
+	# Volumetric additive golden light cone hanging under the lantern
+	var cone := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.22
+	cm.bottom_radius = 1.85
+	cm.height = 2.65
+	cm.cap_top = false
+	cm.cap_bottom = false
+	cone.mesh = cm
+	cone.position = Vector3(0.0, -1.78, 0.0)
+	cone.material_override = VisualFactory.make_cone_material(Color(1.0, 0.78, 0.38), 0.20 if idx == 0 else 0.09)
+	lp.add_child(cone)
+
+	# 6. Optional Chime Lure + Safe Alcove with teal glow rune
 	var lure_n: Node3D = null
 	if bool(b["has_lure"]):
 		var sa: Vector3 = b["safe_alcove"]
-		var sa_mat := _mat(Color(0.18, 0.77, 0.71), 0.5, 0.0, Color(0.18, 0.77, 0.71), 0.38)
-		_add_box(root, Vector3(sa.x, 0.04, sa.z), Vector3(1.55, 0.04, 1.45), sa_mat)
+		var sa_mat := _mat(Color(0.18, 0.77, 0.71), 0.45, 0.0, Color(0.18, 0.77, 0.71), 0.45)
+		_add_box(root, Vector3(sa.x, 0.04, sa.z), Vector3(1.58, 0.05, 1.48), sa_mat)
+		var sa_rune := MeshInstance3D.new()
+		var rqm := QuadMesh.new()
+		rqm.size = Vector2(1.45, 1.45)
+		sa_rune.mesh = rqm
+		sa_rune.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		sa_rune.position = Vector3(sa.x, 0.09, sa.z)
+		sa_rune.material_override = VisualFactory.make_rune_material(Color(0.24, 0.92, 0.86), 1.4)
+		root.add_child(sa_rune)
+
 		lure_n = Node3D.new()
 		lure_n.position = b["lure_start"]
 		var lm := MeshInstance3D.new()
 		var ls := SphereMesh.new()
-		ls.radius = 0.22
-		ls.height = 0.44
+		ls.radius = 0.23
+		ls.height = 0.46
 		lm.mesh = ls
-		lm.material_override = _mat(Color(0.45, 0.95, 0.90), 0.2, 0.0, Color(0.18, 0.77, 0.71), 1.8)
+		lm.material_override = _mat(Color(0.48, 0.98, 0.94), 0.15, 0.1, Color(0.18, 0.84, 0.78), 2.8)
 		lure_n.add_child(lm)
+		var lure_light := OmniLight3D.new()
+		lure_light.light_color = Color(0.24, 0.94, 0.88)
+		lure_light.light_energy = 1.8
+		lure_light.omni_range = 3.8
+		lure_n.add_child(lure_light)
 		root.add_child(lure_n)
 
-	# 7. Stone Pillar & Sweeping Moonwell Glare (+ Twin Glare in GLARE_STORM daily!)
+	# 7. Carved Stone Pillar & Volumetric Sweeping Moonwell Glare
 	if bool(b["has_pillar"]):
 		var p_pos: Vector3 = b["pillar_pos"]
 		var p_sz: Vector3 = b["pillar_size"]
-		_add_box(root, p_pos, p_sz, _mat(Color(0.50, 0.49, 0.52)), true)
-		_add_box(root, Vector3(p_pos.x, p_sz.y + 0.12, p_pos.z), Vector3(p_sz.x + 0.26, 0.24, p_sz.z + 0.26), trim_mat)
+		var p_mat := VisualFactory.make_stone_material("w%d_pillar" % w_num, pal["stone_b"].darkened(0.12), 95 + w_num, 5, 2, Vector3(1.0, 1.5, 1.0))
+		_add_box(root, p_pos, p_sz, p_mat, true)
+		_add_box(root, Vector3(p_pos.x, 0.12, p_pos.z), Vector3(p_sz.x + 0.26, 0.24, p_sz.z + 0.26), trim_mat)
+		_add_box(root, Vector3(p_pos.x, p_sz.y + 0.12, p_pos.z), Vector3(p_sz.x + 0.30, 0.26, p_sz.z + 0.30), trim_mat)
 
 	var glare_n: Node3D = null
 	var glare_twin_n: Node3D = null
@@ -490,29 +594,28 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 		var beam_w := 1.25 if (_is_daily and _daily_modifier == "GLARE_STORM") else 2.0
 		glare_n = Node3D.new()
 		glare_n.position = Vector3(-2.6, 0.0, -2.65)
-		var g_mat := _mat(Color(0.36, 0.62, 1.0, 0.36), 0.2, 0.0, Color(0.36, 0.62, 1.0), 1.3)
-		g_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_add_box(glare_n, Vector3(0.0, 1.5, -0.68), Vector3(beam_w, 3.0, 0.08), g_mat)
-		_add_box(glare_n, Vector3(0.0, 0.05, 0.0), Vector3(beam_w, 0.04, 1.4), g_mat)
+		var g_mat := VisualFactory.make_cone_material(Color(0.36, 0.66, 1.0), 0.34)
+		_add_box(glare_n, Vector3(0.0, 1.65, -0.68), Vector3(beam_w, 3.3, 0.08), g_mat)
+		_add_box(glare_n, Vector3(0.0, 0.06, 0.0), Vector3(beam_w, 0.04, 1.5), g_mat)
 		root.add_child(glare_n)
 		if _is_daily and _daily_modifier == "GLARE_STORM":
 			glare_twin_n = Node3D.new()
 			glare_twin_n.position = Vector3(2.6, 0.0, -2.65)
-			_add_box(glare_twin_n, Vector3(0.0, 1.5, -0.68), Vector3(beam_w, 3.0, 0.08), g_mat)
-			_add_box(glare_twin_n, Vector3(0.0, 0.05, 0.0), Vector3(beam_w, 0.04, 1.4), g_mat)
+			_add_box(glare_twin_n, Vector3(0.0, 1.65, -0.68), Vector3(beam_w, 3.3, 0.08), g_mat)
+			_add_box(glare_twin_n, Vector3(0.0, 0.06, 0.0), Vector3(beam_w, 0.04, 1.5), g_mat)
 			root.add_child(glare_twin_n)
 
 	# 8. Deadly obstacle hazard marker for Worlds 7–8 & Daily Challenge
 	var hazard_n: Node3D = null
 	if not obs_list.is_empty():
 		hazard_n = Node3D.new()
-		hazard_n.position = Vector3(0.0, 0.08, -0.85)
-		var h_mat := _mat(Color(0.92, 0.36, 0.48, 0.42), 0.2, 0.0, Color(0.95, 0.34, 0.46), 1.6)
+		hazard_n.position = Vector3(0.0, 0.09, -0.85)
+		var h_mat := _mat(Color(0.95, 0.34, 0.46, 0.52), 0.2, 0.0, Color(0.98, 0.30, 0.44), 2.4)
 		h_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_add_box(hazard_n, Vector3(0.0, 0.0, 0.0), Vector3(CourtyardData.BLOCK_W * 0.72, 0.05, 0.32), h_mat)
+		_add_box(hazard_n, Vector3(0.0, 0.0, 0.0), Vector3(CourtyardData.BLOCK_W * 0.72, 0.06, 0.30), h_mat)
 		root.add_child(hazard_n)
 
-	# 9. Optional Echo Chime
+	# 9. Optional Echo Chime with teal point light
 	var echo_n: MeshInstance3D = null
 	if bool(b["has_echo"]):
 		echo_n = MeshInstance3D.new()
@@ -523,7 +626,12 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 		es.rings = 1
 		echo_n.mesh = es
 		echo_n.position = b["echo_pos"]
-		echo_n.material_override = _mat(Color(0.50, 1.0, 0.96), 0.1, 0.0, Color(0.18, 0.77, 0.71), 2.1)
+		echo_n.material_override = _mat(Color(0.55, 1.0, 0.96), 0.1, 0.0, Color(0.18, 0.86, 0.78), 3.0)
+		var elight := OmniLight3D.new()
+		elight.light_color = Color(0.32, 0.98, 0.90)
+		elight.light_energy = 1.6
+		elight.omni_range = 3.2
+		echo_n.add_child(elight)
 		root.add_child(echo_n)
 
 	return {
@@ -537,11 +645,14 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 		"lamp_pivot": lp,
 		"lamp_orb": lo,
 		"lamp_light": ll,
+		"lamp_cone": cone,
 		"door_left": d_left,
 		"door_right": d_right,
 		"door_glow_mat": d_glow_mat,
 		"sw_body_mat": sw_b_mat,
 		"sw_shadow_mat": sw_s_mat,
+		"sw_body_rune": sw_b_rune,
+		"sw_shadow_rune": sw_s_rune,
 		"lure_node": lure_n,
 		"glare_node": glare_n,
 		"glare_twin_node": glare_twin_n,
@@ -604,71 +715,131 @@ func _build_connector(conn: Dictionary, from_rec: Dictionary, to_rec: Dictionary
 
 func _build_actors() -> void:
 	_kira = Node3D.new()
+	# Boots
+	var boot_mat := _mat(Color(0.20, 0.16, 0.14), 0.85, 0.05)
+	for bx in [-0.11, 0.11]:
+		_add_box(_kira, Vector3(bx, 0.09, 0.02), Vector3(0.12, 0.18, 0.18), boot_mat)
+
+	# Layered ochre-amber traveler cloak
 	var cloak := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.16
-	cm.bottom_radius = 0.32
-	cm.height = 0.95
+	cm.bottom_radius = 0.34
+	cm.height = 0.92
 	cloak.mesh = cm
-	cloak.position = Vector3(0.0, 0.50, 0.0)
-	cloak.material_override = _mat(Color(0.86, 0.52, 0.20), 0.78)
+	cloak.position = Vector3(0.0, 0.54, 0.0)
+	cloak.material_override = _mat(Color(0.86, 0.52, 0.19), 0.72, 0.04)
 	cloak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_kira.add_child(cloak)
 
+	# Cream scarf collar
+	var scarf := MeshInstance3D.new()
+	var scm := TorusMesh.new()
+	scm.inner_radius = 0.12
+	scm.outer_radius = 0.21
+	scarf.mesh = scm
+	scarf.position = Vector3(0.0, 1.00, 0.0)
+	scarf.material_override = _mat(Color(0.95, 0.88, 0.74), 0.86)
+	_kira.add_child(scarf)
+
+	# Leather explorer backpack
+	var pack_mat := _mat(Color(0.42, 0.29, 0.18), 0.82, 0.08)
+	_add_box(_kira, Vector3(0.0, 0.78, -0.24), Vector3(0.32, 0.40, 0.20), pack_mat)
+	_add_box(_kira, Vector3(0.0, 0.96, -0.26), Vector3(0.28, 0.10, 0.14), _mat(Color(0.56, 0.38, 0.22), 0.80))
+
+	# Head & deep-indigo hood
 	var head := MeshInstance3D.new()
 	var hm := SphereMesh.new()
-	hm.radius = 0.18
-	hm.height = 0.36
+	hm.radius = 0.17
+	hm.height = 0.34
 	head.mesh = hm
-	head.position = Vector3(0.0, 1.15, 0.0)
-	head.material_override = _mat(Color(0.95, 0.81, 0.66), 0.7)
+	head.position = Vector3(0.0, 1.16, 0.02)
+	head.material_override = _mat(Color(0.95, 0.81, 0.66), 0.65)
 	_kira.add_child(head)
 
 	var hood := MeshInstance3D.new()
 	var hdm := SphereMesh.new()
 	hdm.radius = 0.20
-	hdm.height = 0.24
+	hdm.height = 0.28
 	hood.mesh = hdm
 	hood.position = Vector3(0.0, 1.22, -0.02)
-	hood.material_override = _mat(Color(0.18, 0.23, 0.33), 0.9)
+	hood.material_override = _mat(Color(0.18, 0.23, 0.35), 0.86)
 	_kira.add_child(hood)
 
+	# Hand lantern with warm point light
 	var hand_lamp := MeshInstance3D.new()
 	var hl := SphereMesh.new()
-	hl.radius = 0.09
-	hl.height = 0.18
+	hl.radius = 0.095
+	hl.height = 0.19
 	hand_lamp.mesh = hl
-	hand_lamp.position = Vector3(0.36, 0.82, 0.22)
-	hand_lamp.material_override = _mat(Color(1.0, 0.90, 0.60), 0.2, 0.0, Color(0.96, 0.72, 0.34), 2.1)
+	hand_lamp.position = Vector3(0.38, 0.82, 0.22)
+	hand_lamp.material_override = _mat(Color(1.0, 0.92, 0.66), 0.15, 0.0, Color(1.0, 0.78, 0.36), 3.2)
 	_kira.add_child(hand_lamp)
+	var hand_light := OmniLight3D.new()
+	hand_light.light_color = Color(1.0, 0.80, 0.44)
+	hand_light.light_energy = 2.2
+	hand_light.omni_range = 4.2
+	hand_light.position = Vector3(0.38, 0.86, 0.24)
+	_kira.add_child(hand_light)
 	_level_root.add_child(_kira)
 
+	# Expressive Umbra with wisps/ears, soft halo & mood-reactive eyes
 	_umbra = Node3D.new()
+	var umbra_mat := _mat(Color(0.045, 0.052, 0.125), 0.92, 0.08, Color(0.28, 0.32, 0.58), 0.25)
 	var body := MeshInstance3D.new()
 	var bm := CapsuleMesh.new()
 	bm.radius = 0.30
-	bm.height = 1.05
+	bm.height = 1.02
 	body.mesh = bm
-	body.scale = Vector3(1.05, 1.0, 0.32)
-	body.position = Vector3(0.0, 0.55, 0.0)
-	body.material_override = _mat(Color(0.055, 0.063, 0.141), 0.95)
+	body.scale = Vector3(1.08, 1.0, 0.36)
+	body.position = Vector3(0.0, 0.56, 0.0)
+	body.material_override = umbra_mat
 	_umbra.add_child(body)
 
-	var eye_mat := _mat(Color(1.0, 0.84, 0.54), 0.2, 0.0, Color(1.0, 0.84, 0.54), 1.8)
+	# Pointed shadow ears/wisps
+	for ex in [-0.18, 0.18]:
+		var ear := MeshInstance3D.new()
+		var em := CylinderMesh.new()
+		em.top_radius = 0.02
+		em.bottom_radius = 0.09
+		em.height = 0.26
+		ear.mesh = em
+		ear.position = Vector3(ex, 1.04, 0.0)
+		ear.rotation_degrees = Vector3(0.0, 0.0, -18.0 if ex > 0 else 18.0)
+		ear.material_override = umbra_mat
+		_umbra.add_child(ear)
+
+	# Soft translucent aura disc behind Umbra
+	var aura := MeshInstance3D.new()
+	var aqm := QuadMesh.new()
+	aqm.size = Vector2(1.45, 1.65)
+	aura.mesh = aqm
+	aura.position = Vector3(0.0, 0.58, -0.06)
+	var amat := StandardMaterial3D.new()
+	amat.albedo_texture = VisualFactory.get_soft_glow_texture()
+	amat.albedo_color = Color(0.46, 0.54, 1.0, 0.36)
+	amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	amat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	amat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	aura.material_override = amat
+	_umbra.add_child(aura)
+
+	_umbra_eye_mat = _mat(Color(1.0, 0.88, 0.58), 0.1, 0.0, Color(1.0, 0.82, 0.44), 2.8)
 	var es := SphereMesh.new()
-	es.radius = 0.055
-	es.height = 0.11
-	for ex in [-0.10, 0.10]:
+	es.radius = 0.06
+	es.height = 0.12
+	for ex in [-0.105, 0.105]:
 		var eye := MeshInstance3D.new()
 		eye.mesh = es
-		eye.position = Vector3(ex, 0.78, 0.11)
-		eye.material_override = eye_mat
+		eye.position = Vector3(ex, 0.78, 0.12)
+		eye.material_override = _umbra_eye_mat
 		_umbra.add_child(eye)
 
 	_umbra_badge = Label3D.new()
-	_umbra_badge.position = Vector3(0.0, 1.32, 0.08)
+	_umbra_badge.position = Vector3(0.0, 1.38, 0.08)
 	_umbra_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_umbra_badge.font_size = 36
+	_umbra_badge.font_size = 34
 	_umbra_badge.pixel_size = 0.005
 	_umbra_badge.text = "FOLLOW"
 	_umbra_badge.modulate = Color(0.92, 0.94, 1.0)
@@ -678,10 +849,36 @@ func _build_actors() -> void:
 	_ribbon_mesh = ImmediateMesh.new()
 	_ribbon = MeshInstance3D.new()
 	_ribbon.mesh = _ribbon_mesh
-	_ribbon.material_override = _mat(Color(0.06, 0.07, 0.16, 0.82), 0.9)
+	_ribbon.material_override = _mat(Color(0.05, 0.06, 0.15, 0.88), 0.92, 0.0, Color(0.45, 0.52, 0.95), 0.20)
 	_level_root.add_child(_ribbon)
 
-	_trans_platform = _add_box(_level_root, Vector3.ZERO, Vector3(2.2, 0.18, 1.8), _mat(Color(0.82, 0.62, 0.28), 0.3, 0.7, Color(0.96, 0.72, 0.34), 0.9))
+	# Floating golden atmospheric dust motes inside the active courtyard
+	_dust_particles = CPUParticles3D.new()
+	_dust_particles.amount = 36
+	_dust_particles.lifetime = 5.5
+	_dust_particles.preprocess = 2.0
+	_dust_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_dust_particles.emission_box_extents = Vector3(4.2, 2.2, 3.0)
+	_dust_particles.position = Vector3(0.0, 2.0, -0.5)
+	_dust_particles.gravity = Vector3(0.0, 0.04, 0.0)
+	_dust_particles.initial_velocity_min = 0.04
+	_dust_particles.initial_velocity_max = 0.14
+	_dust_particles.direction = Vector3(0.2, 1.0, 0.1)
+	_dust_particles.spread = 180.0
+	var pqm := QuadMesh.new()
+	pqm.size = Vector2(0.11, 0.11)
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_texture = VisualFactory.get_soft_glow_texture()
+	pmat.albedo_color = Color(1.0, 0.88, 0.56, 0.72)
+	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	pmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pqm.material = pmat
+	_dust_particles.mesh = pqm
+	_level_root.add_child(_dust_particles)
+
+	_trans_platform = _add_box(_level_root, Vector3.ZERO, Vector3(2.2, 0.18, 1.8), _mat(Color(0.84, 0.62, 0.28), 0.28, 0.78, Color(0.96, 0.72, 0.34), 1.1))
 	_trans_platform.visible = false
 
 func _activate_block(idx: int, snap_camera: bool = false) -> void:
@@ -691,7 +888,10 @@ func _activate_block(idx: int, snap_camera: bool = false) -> void:
 	for i in range(_block_nodes.size()):
 		var ll: SpotLight3D = _block_nodes[i]["lamp_light"]
 		ll.shadow_enabled = (i == _block_idx)
-		ll.light_energy = 10.5 if i == _block_idx else 3.8
+		ll.light_energy = 12.5 if i == _block_idx else 4.2
+		var lc_cone: MeshInstance3D = _block_nodes[i]["lamp_cone"]
+		if lc_cone != null and lc_cone.material_override is StandardMaterial3D:
+			(lc_cone.material_override as StandardMaterial3D).albedo_color.a = 0.22 if i == _block_idx else 0.08
 
 	var rec: Dictionary = _block_nodes[_block_idx]
 	_cur_block = rec["data"]
@@ -705,6 +905,8 @@ func _activate_block(idx: int, snap_camera: bool = false) -> void:
 	_door_glow_mat = rec["door_glow_mat"]
 	_sw_body_mat = rec["sw_body_mat"]
 	_sw_shadow_mat = rec["sw_shadow_mat"]
+	_sw_body_rune = rec["sw_body_rune"]
+	_sw_shadow_rune = rec["sw_shadow_rune"]
 	_lure_node = rec["lure_node"]
 	_glare_node = rec["glare_node"]
 	_glare_twin_node = rec["glare_twin_node"]
@@ -742,6 +944,8 @@ func _activate_block(idx: int, snap_camera: bool = false) -> void:
 	_reparent_actor(_kira, _cur_block_node, _kira_pos)
 	_reparent_actor(_umbra, _cur_block_node, _umbra_pos)
 	_reparent_actor(_ribbon, _cur_block_node, Vector3.ZERO)
+	if _dust_particles != null:
+		_reparent_actor(_dust_particles, _cur_block_node, Vector3(0.0, 2.0, -0.5))
 
 	var b_origin: Vector3 = rec["base_origin"]
 	_cam_focus_target = b_origin + Vector3(0.0, 1.0, -0.6)
@@ -1117,6 +1321,16 @@ func _update_active_block(delta: float) -> void:
 		_umbra_fsm = next_fsm
 		_umbra_cd = 0.35
 		_umbra_badge.text = _umbra_fsm
+		if _umbra_eye_mat != null:
+			var ecol := Color(1.0, 0.84, 0.48)
+			if _umbra_fsm == "COOPERATE":
+				ecol = Color(0.50, 0.98, 0.72)
+			elif _umbra_fsm == "INVESTIGATE":
+				ecol = Color(0.32, 0.96, 0.90)
+			elif _umbra_fsm == "HIDE":
+				ecol = Color(0.52, 0.76, 1.0)
+			_umbra_eye_mat.albedo_color = ecol
+			_umbra_eye_mat.emission = ecol
 
 	_umbra_pos = _umbra_pos.lerp(target_pos, 1.0 - exp(-5.8 * delta))
 	_umbra_wall = target_wall or _umbra_pos.y > 0.25
@@ -1129,8 +1343,16 @@ func _update_active_block(delta: float) -> void:
 	_sw_body_active = Vector2(_kira_pos.x - sw_b.x, _kira_pos.z - sw_b.z).length() < 0.88
 	_sw_shadow_active = _umbra_wall and Vector2(_umbra_pos.x - sw_sh.x, _umbra_pos.y - sw_sh.y).length() < 0.84 and _umbra_fsm == "COOPERATE"
 
-	_sw_body_mat.emission_energy_multiplier = 2.0 if _sw_body_active else 0.32
-	_sw_shadow_mat.emission_energy_multiplier = 2.2 if _sw_shadow_active else 0.42
+	_sw_body_mat.emission_energy_multiplier = 2.6 if _sw_body_active else 0.45
+	_sw_shadow_mat.emission_energy_multiplier = 2.8 if _sw_shadow_active else 0.60
+	if _sw_body_rune != null:
+		_sw_body_rune.rotation.y += delta * (1.8 if _sw_body_active else 0.32)
+		if _sw_body_rune.material_override is StandardMaterial3D:
+			(_sw_body_rune.material_override as StandardMaterial3D).emission_energy_multiplier = 2.8 if _sw_body_active else 1.2
+	if _sw_shadow_rune != null:
+		_sw_shadow_rune.rotation.z += delta * (2.0 if _sw_shadow_active else -0.36)
+		if _sw_shadow_rune.material_override is StandardMaterial3D:
+			(_sw_shadow_rune.material_override as StandardMaterial3D).emission_energy_multiplier = 3.2 if _sw_shadow_active else 1.5
 	if (_sw_body_active and not prev_b) or (_sw_shadow_active and not prev_s):
 		AdaptiveMusic.play_sfx("switch")
 
