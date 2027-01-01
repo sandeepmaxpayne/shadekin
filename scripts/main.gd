@@ -115,8 +115,11 @@ var _block_elapsed: float = 0.0
 var _hint_unlocked: bool = false
 var _hint_refresh_t: float = 0.0
 var _hint_beacon: MeshInstance3D = null
-var _trial_ui_t: float = 0.0
-var _trial_save_t: float = 0.0
+var _exit_walking: bool = false
+var _exit_walk_t: float = 0.0
+var _exit_walk_dur: float = 1.55
+var _exit_walk_start: Vector3 = Vector3.ZERO
+var _exit_pending_modal: Dictionary = {}
 
 var _dragging_mode: String = ""
 var _last_ptr: Vector2 = Vector2.ZERO
@@ -207,6 +210,7 @@ func _build_hud() -> void:
 		_on_home = true
 		_started = false
 		_transitioning = false
+		_exit_walking = false
 		_hud.refresh_home_screen()
 	)
 	_hud.next_pressed.connect(func():
@@ -221,11 +225,8 @@ func _build_hud() -> void:
 			var next_idx := GameState.room_index + 1
 			var next_lvl_num := next_idx + 1
 			if not GameState.is_level_unlocked(next_lvl_num):
-				if GameState.is_trial_expired():
-					_hud.show_trial_ended_modal()
-				else:
-					_hud.refresh_level_badges()
-					_whisper("SANCTUM", "Clear L%02d first to unlock the next 5 levels." % GameState.get_gate_level_for_batch(GameState.get_batch_number(next_lvl_num)), 4.0)
+				_hud.refresh_level_badges()
+				_whisper("SANCTUM", "Clear L%02d first to unlock the next 5 levels." % GameState.get_gate_level_for_batch(GameState.get_batch_number(next_lvl_num)), 4.0)
 				return
 			_load_level(next_idx)
 	)
@@ -246,10 +247,7 @@ func _build_hud() -> void:
 	_hud.level_selected.connect(func(idx: int):
 		var target_lvl_num := idx + 1
 		if not GameState.is_level_unlocked(target_lvl_num):
-			if GameState.is_trial_expired():
-				_hud.show_trial_ended_modal()
-			else:
-				_whisper("SANCTUM", "Locked — %s to unlock L%02d." % [GameState.get_lock_reason(target_lvl_num), target_lvl_num], 3.8)
+			_whisper("SANCTUM", "Locked — %s to unlock L%02d." % [GameState.get_lock_reason(target_lvl_num), target_lvl_num], 3.8)
 			return
 		_on_home = false
 		_started = true
@@ -275,15 +273,6 @@ func _build_hud() -> void:
 	GameState.progress_changed.connect(func():
 		_daily_level = CourtyardData.build_daily_challenge(_levels)
 		_hud.populate_levels(_levels, _daily_level)
-	)
-	GameState.trial_expired.connect(func():
-		_hud.refresh_level_badges()
-		_hud.update_trial_badge()
-		if _started and not _on_home and not GameState.full_game_unlocked:
-			if int(_level.get("level", 1)) > GameState.FREE_SLICE_MAX or _is_daily:
-				_hud.show_trial_ended_modal()
-			else:
-				_hud.show_whisper("TRIAL", "10-min trial ended — Free Slice (L01–L05) stays open to replay!", 6.0)
 	)
 
 func _build_hint_state_dict() -> Dictionary:
@@ -390,6 +379,9 @@ func _load_level_dict(lvl_dict: Dictionary, story_idx: int, is_daily: bool) -> v
 
 	_level_cleared = false
 	_transitioning = false
+	_exit_walking = false
+	_exit_walk_t = 0.0
+	_exit_pending_modal = {}
 	_trans_time = 0.0
 	_block_idx = 0
 	_cam_roll = 0.0
@@ -1249,16 +1241,6 @@ func _process(delta: float) -> void:
 	if _on_home:
 		_cam_target_yaw = sin(_sim_time * 0.24) * 0.42
 		_cam_target_dist = 17.0
-	elif _started and not GameState.full_game_unlocked and not _level_cleared:
-		GameState.advance_trial_time(delta)
-		_trial_ui_t += delta
-		_trial_save_t += delta
-		if _trial_ui_t >= 0.25:
-			_trial_ui_t = 0.0
-			_hud.update_trial_badge()
-		if _trial_save_t >= 15.0:
-			_trial_save_t = 0.0
-			GameState.save_progress()
 
 	# 1. Animate distant Infinity Castle parallax pagodas
 	for fl in _abyss_floaters:
@@ -1306,8 +1288,38 @@ func _process(delta: float) -> void:
 			rec["door_right"].position.x = 0.42 + op * 0.74
 			rec["door_glow_mat"].emission_energy_multiplier = 0.25 + op * 2.2
 
-	# 4. Block-to-block moving animation & camera focus / inverted stair roll
-	if _transitioning:
+	# 4. Block-to-block moving animation, exit-door walk, & active block logic
+	if _exit_walking:
+		_exit_walk_t += delta
+		var door_target := Vector3(0.0, 0.0, CourtyardData.WALL_Z + 0.34)
+		var walk_raw := clampf((_exit_walk_t - 0.18) / maxf(_exit_walk_dur - 0.32, 0.2), 0.0, 1.0)
+		var walk_ease := walk_raw * walk_raw * (3.0 - 2.0 * walk_raw)
+		_kira_pos = _exit_walk_start.lerp(door_target, walk_ease)
+		var wdir := door_target - _exit_walk_start
+		if wdir.length() > 0.05:
+			_kira.rotation.y = lerp_angle(_kira.rotation.y, atan2(wdir.x, wdir.z), 1.0 - exp(-9.0 * delta))
+		_kira_phase += delta * 11.5
+		var bob := absf(sin(_kira_phase)) * 0.09 if walk_raw > 0.0 and walk_raw < 1.0 else 0.0
+		_kira.position = _kira_pos + Vector3(0.0, bob, 0.0)
+		var umbra_door := _kira_pos + Vector3(-0.32, 0.58 + sin(_sim_time * 7.0) * 0.10, -0.18)
+		_umbra_pos = _umbra_pos.lerp(umbra_door, 1.0 - exp(-5.0 * delta))
+		_umbra.position = _umbra_pos
+		_rebuild_ribbon()
+		if _cur_block_node != null:
+			_cam_focus_target = _cur_block_node.position + Vector3(0.0, 1.25, CourtyardData.WALL_Z * 0.55)
+		_cam_target_dist = 11.6
+		if _exit_walk_t >= _exit_walk_dur:
+			_exit_walking = false
+			if not _exit_pending_modal.is_empty():
+				_hud.show_end_modal(
+					str(_exit_pending_modal.get("kicker", "")),
+					str(_exit_pending_modal.get("title", "")),
+					str(_exit_pending_modal.get("body", "")),
+					str(_exit_pending_modal.get("next_label", "Next Level →")),
+					bool(_exit_pending_modal.get("show_daily", false))
+				)
+				_exit_pending_modal = {}
+	elif _transitioning:
 		_trans_time += delta
 		var raw_t := clampf(_trans_time / _trans_duration, 0.0, 1.0)
 		var ease_t := raw_t * raw_t * (3.0 - 2.0 * raw_t)
@@ -1602,15 +1614,16 @@ func _handle_level_clear() -> void:
 			GameState.ember_shards,
 			"+%d today!" % reward if first else "already claimed today"
 		]
-		get_tree().create_timer(0.85).timeout.connect(func():
-			_hud.show_end_modal(
-				"Daily Challenge Cleared",
-				str(_level["title"]),
-				body_txt,
-				"Back to Home",
-				false
-			)
-		)
+		_exit_walking = true
+		_exit_walk_t = 0.0
+		_exit_walk_start = _kira_pos
+		_exit_pending_modal = {
+			"kicker": "Daily Challenge Cleared",
+			"title": str(_level["title"]),
+			"body": body_txt,
+			"next_label": "Back to Home",
+			"show_daily": false,
+		}
 		return
 
 	var lvl_num := int(_level["level"])
@@ -1626,28 +1639,27 @@ func _handle_level_clear() -> void:
 	if is_last:
 		kicker_txt = "Level 50 Complete · Daily Challenge Unlocked!"
 		title_txt = ending_title
-		body_txt = "You conquered all 50 levels! Daily Challenge is now unlocked beside Story Mode on the Home Screen. Final Trust: %d%%" % GameState.trust
+		body_txt = "You conquered all 50 levels! Daily Challenge is now unlocked on the Home Screen. Final Trust: %d%%" % GameState.trust
 		next_lbl = "Play Story Again"
-	elif GameState.is_batch_gate_level(lvl_num):
+	elif GameState.is_batch_gate_level(lvl_num) and unlocked_new_batch:
 		var next_batch := GameState.get_batch_number(lvl_num) + 1
 		var br := GameState.get_batch_range(next_batch)
 		var blbl := GameState.get_batch_label(next_batch)
-		if lvl_num == GameState.FREE_SLICE_MAX and GameState.is_trial_expired():
-			kicker_txt = "Batch 1 (Free Slice) Complete"
-			title_txt = "Full Unlock Opens L06–L50"
-			body_txt = "You cleared all 5 Free Slice levels! Your 10-min trial has ended. Full Unlock opens Batches 2–10 (L06–L50) & Daily Challenge."
-			next_lbl = "Full Unlock"
-		elif unlocked_new_batch:
-			kicker_txt = "Batch %d Unlocked · %s!" % [next_batch, blbl]
-			title_txt = "L%02d–L%02d Now Open!" % [br.x, br.y]
-			body_txt = "Cleared gate level L%02d! Batch %d (%s) is now unlocked · Trust: %d%%" % [lvl_num, next_batch, blbl, GameState.trust]
-			if not GameState.full_game_unlocked:
-				body_txt += "\nTrial remaining: %s" % GameState.get_trial_time_text()
-			next_lbl = "Enter L%02d →" % br.x
+		kicker_txt = "Batch %d Unlocked · %s!" % [next_batch, blbl]
+		title_txt = "L%02d–L%02d Now Open!" % [br.x, br.y]
+		body_txt = "Cleared gate level L%02d! Batch %d (%s) is now unlocked · Trust: %d%%" % [lvl_num, next_batch, blbl, GameState.trust]
+		next_lbl = "Enter L%02d →" % br.x
 
-	get_tree().create_timer(0.85).timeout.connect(func():
-		_hud.show_end_modal(kicker_txt, title_txt, body_txt, next_lbl, is_last)
-	)
+	_exit_walking = true
+	_exit_walk_t = 0.0
+	_exit_walk_start = _kira_pos
+	_exit_pending_modal = {
+		"kicker": kicker_txt,
+		"title": title_txt,
+		"body": body_txt,
+		"next_label": next_lbl,
+		"show_daily": is_last,
+	}
 
 func _rebuild_ribbon() -> void:
 	if _ribbon_mesh == null:

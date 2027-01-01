@@ -38,8 +38,6 @@ var _title_lbl: Label
 var _goal_lbl: Label
 var _trust_bar: ProgressBar
 var _trust_val: Label
-var _trial_pill: PanelContainer
-var _trial_lbl: Label
 var _audio_btn: Button
 var _hint_btn: Button
 var _whisper_panel: PanelContainer
@@ -55,9 +53,6 @@ var _hint_pulse_t: float = 0.0
 var _hint_panel: PanelContainer
 var _hint_title_lbl: Label
 var _hint_body_lbl: Label
-
-var _trial_overlay: ColorRect
-var _trial_body_lbl: Label
 
 var _settings_overlay: ColorRect
 var _settings_audio_btn: Button
@@ -160,14 +155,12 @@ func _rebuild_levels_grid() -> void:
 		c.queue_free()
 	_level_buttons.clear()
 	if _levels_batch_lbl != null:
-		var hi_lvl := GameState.get_highest_unlocked_level()
-		var hi_batch := GameState.get_batch_number(hi_lvl)
-		if GameState.full_game_unlocked:
-			_levels_batch_lbl.text = "Batch 1–%d Open (L01–L%02d)  ·  Clear every 5th level (L05, L10…L45) to unlock next 5  ·  L50 unlocks Daily" % [hi_batch, hi_lvl]
-		elif GameState.is_trial_expired():
-			_levels_batch_lbl.text = "Trial Ended — Free Slice Open (L01–L05)  ·  Full Unlock opens L06–L50 (Batches 2–10)"
+		if GameState.UNLOCK_ALL_FOR_TESTING:
+			_levels_batch_lbl.text = "All 50 Levels Open (Manual Testing)  ·  Clear Level 50 to unlock Daily Challenge"
 		else:
-			_levels_batch_lbl.text = "Trial: %s left  ·  Open: L01–L%02d (B1–B%d)  ·  Clear L05, L10…L45 to unlock next 5 levels" % [GameState.get_trial_time_text(), hi_lvl, hi_batch]
+			var hi_lvl := GameState.get_highest_unlocked_level()
+			var hi_batch := GameState.get_batch_number(hi_lvl)
+			_levels_batch_lbl.text = "Batch 1–%d Open (L01–L%02d)  ·  Clear every 5th level (L05, L10…L45) to unlock next 5  ·  L50 unlocks Daily" % [hi_batch, hi_lvl]
 	for i in range(_all_levels.size()):
 		var lvl: Dictionary = _all_levels[i]
 		if _selected_world > 0 and int(lvl["world"]) != _selected_world:
@@ -222,23 +215,14 @@ func refresh_home_screen() -> void:
 	var l50_done := GameState.is_level_50_completed()
 	var next_lvl := GameState.get_next_story_index() + 1
 
-	if cleared >= total:
-		_home_story_btn.text = "PLAY STORY MODE"
-		if _home_story_sub != null:
+	_home_story_btn.text = "PLAY STORY MODE"
+	if _home_story_sub != null:
+		if cleared >= total:
 			_home_story_sub.text = "50/50 Complete ★ · Replay Any Level"
-	elif cleared > 0:
-		_home_story_btn.text = "PLAY STORY MODE"
-		if _home_story_sub != null:
-			if GameState.is_trial_expired():
-				_home_story_sub.text = "Continue L%02d · Free Slice (L01–L05)" % next_lvl
-			elif GameState.full_game_unlocked:
-				_home_story_sub.text = "Continue L%02d · Batch Unlock" % next_lvl
-			else:
-				_home_story_sub.text = "Continue L%02d · Trial %s" % [next_lvl, GameState.get_trial_time_text()]
-	else:
-		_home_story_btn.text = "PLAY STORY MODE"
-		if _home_story_sub != null:
-			_home_story_sub.text = "L01–L05 Free · Batch Unlock"
+		elif cleared > 0:
+			_home_story_sub.text = "Continue L%02d · %s" % [next_lvl, "All Levels Open" if GameState.UNLOCK_ALL_FOR_TESTING else "Batch Unlock"]
+		else:
+			_home_story_sub.text = "All 50 Levels Open · Testing" if GameState.UNLOCK_ALL_FOR_TESTING else "50 Levels · Batch Unlock"
 
 	# Daily Challenge sits beside 50 LEVELS matching the reference screen:
 	# strictly LOCKED until Level 50 is completed, then unlocked & glowing teal!
@@ -264,7 +248,6 @@ func refresh_home_screen() -> void:
 			_home_daily_info.visible = false
 		if _home_progress_lbl != null:
 			_home_progress_lbl.text = "TAP TO ENTER THE SANCTUM"
-	update_trial_badge()
 
 func show_home_screen() -> void:
 	refresh_home_screen()
@@ -370,16 +353,6 @@ func _build_ui() -> void:
 	_trust_val.add_theme_color_override("font_color", COL_AMBER)
 	_trust_val.add_theme_font_size_override("font_size", 12)
 	t_row.add_child(_trust_val)
-
-	_trial_pill = PanelContainer.new()
-	_trial_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, Color(0.18, 0.77, 0.71, 0.55), 14, 1, 10, 7))
-	right_row.add_child(_trial_pill)
-
-	_trial_lbl = Label.new()
-	_trial_lbl.text = "TRIAL 10:00"
-	_trial_lbl.add_theme_color_override("font_color", COL_TEAL)
-	_trial_lbl.add_theme_font_size_override("font_size", 10)
-	_trial_pill.add_child(_trial_lbl)
 
 	_hint_btn = Button.new()
 	_hint_btn.text = "? Hint"
@@ -849,7 +822,7 @@ func _build_ui() -> void:
 		_world_filter_btns.append(wb)
 
 	_levels_batch_lbl = Label.new()
-	_levels_batch_lbl.text = "Batch 1 Free Slice (L01–L05)  ·  Clear L05, L10…L45 to unlock next 5 levels"
+	_levels_batch_lbl.text = "All 50 Levels Open (Manual Testing)  ·  Clear Level 50 to unlock Daily Challenge"
 	_levels_batch_lbl.add_theme_color_override("font_color", COL_TEAL)
 	_levels_batch_lbl.add_theme_font_size_override("font_size", 11)
 	lcol.add_child(_levels_batch_lbl)
@@ -866,75 +839,7 @@ func _build_ui() -> void:
 	_levels_scroll.add_child(_levels_grid)
 
 	_build_hint_panel()
-	_build_trial_modal()
 	_build_splash_screen()
-
-func _build_trial_modal() -> void:
-	_trial_overlay = ColorRect.new()
-	_trial_overlay.color = Color(0.035, 0.048, 0.092, 0.78)
-	_trial_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_trial_overlay.visible = false
-	add_child(_trial_overlay)
-
-	var tc := CenterContainer.new()
-	tc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_trial_overlay.add_child(tc)
-
-	var tcard := PanelContainer.new()
-	tcard.custom_minimum_size = Vector2(520, 0)
-	tcard.add_theme_stylebox_override("panel", _box(Color(0.082, 0.106, 0.176, 0.98), Color(0.96, 0.72, 0.34, 0.56), 22, 1, 30, 26))
-	tc.add_child(tcard)
-
-	var tcol := VBoxContainer.new()
-	tcol.add_theme_constant_override("separation", 12)
-	tcard.add_child(tcol)
-
-	var teye := Label.new()
-	teye.text = "PLAY STORE 10-MINUTE TRIAL ENDED"
-	teye.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	teye.add_theme_color_override("font_color", COL_AMBER)
-	teye.add_theme_font_size_override("font_size", 10)
-	tcol.add_child(teye)
-
-	var ttitle := Label.new()
-	ttitle.text = "Free Slice Complete"
-	ttitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttitle.add_theme_color_override("font_color", COL_CREAM)
-	ttitle.add_theme_font_size_override("font_size", 26)
-	tcol.add_child(ttitle)
-
-	_trial_body_lbl = Label.new()
-	_trial_body_lbl.text = "Your 10-minute trial of Shadekin has ended.\n\nBatch 1 (L01–L05 Free Slice) remains open to replay anytime.\nFull Unlock opens Batches 2–10 (L06–L50): Sanctum, Triad, Apex & Cruciform, plus Daily Challenge after clearing L50."
-	_trial_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_trial_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_trial_body_lbl.add_theme_color_override("font_color", COL_MUTED)
-	_trial_body_lbl.add_theme_font_size_override("font_size", 13)
-	tcol.add_child(_trial_body_lbl)
-
-	var tbtns := HBoxContainer.new()
-	tbtns.alignment = BoxContainer.ALIGNMENT_CENTER
-	tbtns.add_theme_constant_override("separation", 10)
-	tcol.add_child(tbtns)
-
-	var free_btn := Button.new()
-	free_btn.text = "Replay Free Slice (L01–L05)"
-	_style_btn(free_btn, "primary")
-	free_btn.pressed.connect(func():
-		hide_trial_modal()
-		hide_home_screen()
-		level_selected.emit(0)
-	)
-	tbtns.add_child(free_btn)
-
-	var thome_btn := Button.new()
-	thome_btn.text = "Home"
-	_style_btn(thome_btn)
-	thome_btn.pressed.connect(func():
-		hide_trial_modal()
-		show_home_screen()
-		home_pressed.emit()
-	)
-	tbtns.add_child(thome_btn)
 
 func _build_hint_panel() -> void:
 	_hint_panel = PanelContainer.new()
@@ -1115,14 +1020,14 @@ func _refresh_archive_modal() -> void:
 	var cleared := GameState.get_cleared_count()
 	var hi_lvl := GameState.get_highest_unlocked_level()
 	var hi_batch := GameState.get_batch_number(hi_lvl)
-	var trial_txt := "Full Game Unlocked" if GameState.full_game_unlocked else ("Trial Ended (Free Slice L01–L05)" if GameState.is_trial_expired() else "Free Trial: %s left" % GameState.get_trial_time_text())
+	var access_txt := "All 50 Levels Open (Testing)" if GameState.UNLOCK_ALL_FOR_TESTING else "Batch Progression (B1–B%d)" % hi_batch
 	var daily_txt := "Unlocked ★ (Streak: %d · Shards: %d)" % [GameState.daily_streak, GameState.ember_shards] if GameState.is_level_50_completed() else "Locked — Clear Level 50"
 	_archive_body_lbl.text = (
 		"Story Progress: %d / 50 Levels\n" % cleared +
 		"Open Batches: B1–B%d (L01–L%02d)\n" % [hi_batch, hi_lvl] +
 		"Current Trust: %d%%\n" % GameState.trust +
 		"Echo Chimes Found: %d\n" % GameState.echo_count +
-		"Access: %s\n" % trial_txt +
+		"Access: %s\n" % access_txt +
 		"Daily Challenge: %s" % daily_txt
 	)
 
@@ -1347,35 +1252,6 @@ func show_end_modal(kicker: String, title: String, body: String, next_label: Str
 
 func hide_end_modal() -> void:
 	_end_overlay.visible = false
-
-func update_trial_badge() -> void:
-	if _trial_pill == null or _trial_lbl == null:
-		return
-	if GameState.full_game_unlocked:
-		_trial_pill.visible = false
-		return
-	_trial_pill.visible = true
-	if GameState.is_trial_expired():
-		_trial_lbl.text = "FREE SLICE"
-		_trial_lbl.add_theme_color_override("font_color", COL_AMBER)
-		_trial_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_AMBER, 14, 1, 10, 7))
-	else:
-		var rem := GameState.get_trial_remaining_sec()
-		_trial_lbl.text = "TRIAL %s" % GameState.get_trial_time_text()
-		var urgent := rem <= 60.0
-		_trial_lbl.add_theme_color_override("font_color", COL_ROSE if urgent else COL_TEAL)
-		_trial_pill.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_ROSE if urgent else Color(0.18, 0.77, 0.71, 0.55), 14, 1, 10, 7))
-
-func show_trial_ended_modal() -> void:
-	hide_hint_panel()
-	if _levels_overlay != null:
-		_levels_overlay.visible = false
-	if _trial_overlay != null:
-		_trial_overlay.visible = true
-
-func hide_trial_modal() -> void:
-	if _trial_overlay != null:
-		_trial_overlay.visible = false
 
 func _apply_viewport_layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
