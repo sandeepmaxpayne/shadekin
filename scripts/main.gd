@@ -1331,7 +1331,10 @@ func _process(delta: float) -> void:
 	# 5. Smooth camera follow, orbit, and roll
 	_cam_focus = _cam_focus.lerp(_cam_focus_target, 1.0 - exp(-5.0 * delta))
 	_cam_yaw = lerpf(_cam_yaw, _cam_target_yaw, 1.0 - exp(-5.5 * delta))
-	_cam_dist = lerpf(_cam_dist, _cam_target_dist, 1.0 - exp(-4.0 * delta))
+	var vp_sz := get_viewport().get_visible_rect().size
+	var aspect := vp_sz.x / maxf(vp_sz.y, 1.0)
+	var aspect_pad := clampf((1.72 - aspect) * 6.8, 0.0, 4.6)
+	_cam_dist = lerpf(_cam_dist, _cam_target_dist + aspect_pad, 1.0 - exp(-4.0 * delta))
 	_cam_roll = lerpf(_cam_roll, _cam_target_roll, 1.0 - exp(-4.5 * delta))
 	_cam_pivot.position = _cam_focus
 	var cp := cos(_cam_pitch)

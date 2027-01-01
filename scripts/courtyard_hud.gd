@@ -69,7 +69,14 @@ var _splash_overlay: ColorRect
 var _splash_shader_mat: ShaderMaterial
 var _splash_elapsed: float = 0.0
 var _splash_active: bool = false
+var _splash_med_holder: Control
+var _splash_wm_rect: TextureRect
 var _home_overlay: Control
+var _home_top_brand: VBoxContainer
+var _home_wm_rect: TextureRect
+var _home_bot_stack: VBoxContainer
+var _home_bl_row: HBoxContainer
+var _home_br_wrap: Control
 var _home_story_btn: Button
 var _home_story_sub: Label
 var _home_daily_btn: Button
@@ -77,6 +84,9 @@ var _home_audio_lbl: Label
 var _home_progress_lbl: Label
 var _home_daily_info: PanelContainer
 var _home_daily_lbl: Label
+var _ctrl_panel: PanelContainer
+var _levels_card: PanelContainer
+var _levels_scroll: ScrollContainer
 
 var _end_overlay: ColorRect
 var _end_kicker: Label
@@ -97,6 +107,8 @@ var _daily_preview: Dictionary = {}
 func _ready() -> void:
 	layer = 10
 	_build_ui()
+	get_viewport().size_changed.connect(_apply_viewport_layout)
+	_apply_viewport_layout()
 
 func _box(bg: Color, bd: Color, r: int = 14, bw: int = 1, ph: int = 14, pv: int = 9) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -448,14 +460,14 @@ func _build_ui() -> void:
 	c_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bot_vbox.add_child(c_center)
 
-	var ctrl_panel := PanelContainer.new()
-	ctrl_panel.custom_minimum_size = Vector2(620, 0)
-	ctrl_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_LINE, 16, 1, 14, 7))
-	c_center.add_child(ctrl_panel)
+	_ctrl_panel = PanelContainer.new()
+	_ctrl_panel.custom_minimum_size = Vector2(620, 0)
+	_ctrl_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_LINE, 16, 1, 14, 7))
+	c_center.add_child(_ctrl_panel)
 
 	var ctrl_row := HBoxContainer.new()
 	ctrl_row.add_theme_constant_override("separation", 10)
-	ctrl_panel.add_child(ctrl_row)
+	_ctrl_panel.add_child(ctrl_row)
 
 	var l_lbl := Label.new()
 	l_lbl.text = "LANTERN"
@@ -523,28 +535,28 @@ func _build_ui() -> void:
 	_home_overlay.add_child(bot_scrim)
 
 	# Top-center carved antique-gold SHADEKIN wordmark + tagline (NO version label!)
-	var top_brand := VBoxContainer.new()
-	top_brand.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_brand.offset_top = 28
-	top_brand.offset_bottom = 198
-	top_brand.alignment = BoxContainer.ALIGNMENT_CENTER
-	top_brand.add_theme_constant_override("separation", 2)
-	top_brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_home_overlay.add_child(top_brand)
+	_home_top_brand = VBoxContainer.new()
+	_home_top_brand.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_home_top_brand.offset_top = 28
+	_home_top_brand.offset_bottom = 198
+	_home_top_brand.alignment = BoxContainer.ALIGNMENT_CENTER
+	_home_top_brand.add_theme_constant_override("separation", 2)
+	_home_top_brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_overlay.add_child(_home_top_brand)
 
 	var wm_wrap := CenterContainer.new()
 	wm_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_brand.add_child(wm_wrap)
+	_home_top_brand.add_child(wm_wrap)
 
-	var wm_rect := TextureRect.new()
+	_home_wm_rect = TextureRect.new()
 	var wm_tex := load("res://assets/shadekin_wordmark.png") as Texture2D
 	if wm_tex != null:
-		wm_rect.texture = wm_tex
-	wm_rect.custom_minimum_size = Vector2(540, 144)
-	wm_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	wm_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	wm_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wm_wrap.add_child(wm_rect)
+		_home_wm_rect.texture = wm_tex
+	_home_wm_rect.custom_minimum_size = Vector2(540, 144)
+	_home_wm_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_home_wm_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_home_wm_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wm_wrap.add_child(_home_wm_rect)
 
 	var htag := Label.new()
 	htag.text = "LIGHT ANCHORS  ·  SHADOWS REMEMBER"
@@ -553,24 +565,24 @@ func _build_ui() -> void:
 	htag.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.12, 0.92))
 	htag.add_theme_constant_override("outline_size", 5)
 	htag.add_theme_font_size_override("font_size", 15)
-	top_brand.add_child(htag)
+	_home_top_brand.add_child(htag)
 
 	# Bottom-center beveled dark-slate & brushed-gold buttons
-	var bot_stack := VBoxContainer.new()
-	bot_stack.anchor_left = 0.5
-	bot_stack.anchor_right = 0.5
-	bot_stack.anchor_top = 1.0
-	bot_stack.anchor_bottom = 1.0
-	bot_stack.offset_left = -230
-	bot_stack.offset_right = 230
-	bot_stack.offset_top = -170
-	bot_stack.offset_bottom = -14
-	bot_stack.alignment = BoxContainer.ALIGNMENT_END
-	bot_stack.add_theme_constant_override("separation", 10)
-	_home_overlay.add_child(bot_stack)
+	_home_bot_stack = VBoxContainer.new()
+	_home_bot_stack.anchor_left = 0.5
+	_home_bot_stack.anchor_right = 0.5
+	_home_bot_stack.anchor_top = 1.0
+	_home_bot_stack.anchor_bottom = 1.0
+	_home_bot_stack.offset_left = -230
+	_home_bot_stack.offset_right = 230
+	_home_bot_stack.offset_top = -170
+	_home_bot_stack.offset_bottom = -14
+	_home_bot_stack.alignment = BoxContainer.ALIGNMENT_END
+	_home_bot_stack.add_theme_constant_override("separation", 10)
+	_home_overlay.add_child(_home_bot_stack)
 
 	var story_wrap := CenterContainer.new()
-	bot_stack.add_child(story_wrap)
+	_home_bot_stack.add_child(story_wrap)
 
 	_home_story_btn = Button.new()
 	_home_story_btn.text = "PLAY STORY MODE"
@@ -612,7 +624,7 @@ func _build_ui() -> void:
 	var sub_row := HBoxContainer.new()
 	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	sub_row.add_theme_constant_override("separation", 14)
-	bot_stack.add_child(sub_row)
+	_home_bot_stack.add_child(sub_row)
 
 	var hlevels_btn := Button.new()
 	hlevels_btn.text = "50 LEVELS"
@@ -642,7 +654,7 @@ func _build_ui() -> void:
 
 	_home_daily_info = PanelContainer.new()
 	_home_daily_info.visible = false
-	bot_stack.add_child(_home_daily_info)
+	_home_bot_stack.add_child(_home_daily_info)
 	_home_daily_lbl = Label.new()
 	_home_daily_info.add_child(_home_daily_lbl)
 
@@ -651,50 +663,50 @@ func _build_ui() -> void:
 	_home_progress_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_home_progress_lbl.add_theme_color_override("font_color", Color(0.84, 0.82, 0.78, 0.78))
 	_home_progress_lbl.add_theme_font_size_override("font_size", 11)
-	bot_stack.add_child(_home_progress_lbl)
+	_home_bot_stack.add_child(_home_progress_lbl)
 
 	# Bottom-left circular gold icon buttons: SETTINGS & AUDIO
-	var bl_row := HBoxContainer.new()
-	bl_row.anchor_left = 0.0
-	bl_row.anchor_right = 0.0
-	bl_row.anchor_top = 1.0
-	bl_row.anchor_bottom = 1.0
-	bl_row.offset_left = 20
-	bl_row.offset_right = 200
-	bl_row.offset_top = -86
-	bl_row.offset_bottom = -12
-	bl_row.add_theme_constant_override("separation", 14)
-	_home_overlay.add_child(bl_row)
+	_home_bl_row = HBoxContainer.new()
+	_home_bl_row.anchor_left = 0.0
+	_home_bl_row.anchor_right = 0.0
+	_home_bl_row.anchor_top = 1.0
+	_home_bl_row.anchor_bottom = 1.0
+	_home_bl_row.offset_left = 20
+	_home_bl_row.offset_right = 200
+	_home_bl_row.offset_top = -86
+	_home_bl_row.offset_bottom = -12
+	_home_bl_row.add_theme_constant_override("separation", 14)
+	_home_overlay.add_child(_home_bl_row)
 
 	var settings_col := _make_round_home_btn("⚙", "SETTINGS", func():
 		_refresh_settings_modal()
 		_settings_overlay.visible = true
 	)
-	bl_row.add_child(settings_col["box"])
+	_home_bl_row.add_child(settings_col["box"])
 
 	var audio_col := _make_round_home_btn("♪", "AUDIO", func():
 		audio_toggled.emit()
 	)
 	_home_audio_lbl = audio_col["label"]
-	bl_row.add_child(audio_col["box"])
+	_home_bl_row.add_child(audio_col["box"])
 
 	# Bottom-right circular gold icon button: TRUST ARCHIVE
-	var br_wrap := Control.new()
-	br_wrap.anchor_left = 1.0
-	br_wrap.anchor_right = 1.0
-	br_wrap.anchor_top = 1.0
-	br_wrap.anchor_bottom = 1.0
-	br_wrap.offset_left = -114
-	br_wrap.offset_right = -18
-	br_wrap.offset_top = -86
-	br_wrap.offset_bottom = -12
-	_home_overlay.add_child(br_wrap)
+	_home_br_wrap = Control.new()
+	_home_br_wrap.anchor_left = 1.0
+	_home_br_wrap.anchor_right = 1.0
+	_home_br_wrap.anchor_top = 1.0
+	_home_br_wrap.anchor_bottom = 1.0
+	_home_br_wrap.offset_left = -114
+	_home_br_wrap.offset_right = -18
+	_home_br_wrap.offset_top = -86
+	_home_br_wrap.offset_bottom = -12
+	_home_overlay.add_child(_home_br_wrap)
 
 	var archive_col := _make_round_home_btn("📜", "TRUST ARCHIVE", func():
 		_refresh_archive_modal()
 		_archive_overlay.visible = true
 	)
-	br_wrap.add_child(archive_col["box"])
+	_home_br_wrap.add_child(archive_col["box"])
 
 	# === END / NEXT LEVEL OVERLAY ===
 	_end_overlay = ColorRect.new()
@@ -792,14 +804,14 @@ func _build_ui() -> void:
 	lc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_levels_overlay.add_child(lc)
 
-	var lcard := PanelContainer.new()
-	lcard.custom_minimum_size = Vector2(900, 445)
-	lcard.add_theme_stylebox_override("panel", _box(Color(0.075, 0.102, 0.172, 0.98), Color(0.96, 0.72, 0.34, 0.42), 20, 1, 20, 16))
-	lc.add_child(lcard)
+	_levels_card = PanelContainer.new()
+	_levels_card.custom_minimum_size = Vector2(900, 445)
+	_levels_card.add_theme_stylebox_override("panel", _box(Color(0.075, 0.102, 0.172, 0.98), Color(0.96, 0.72, 0.34, 0.42), 20, 1, 20, 16))
+	lc.add_child(_levels_card)
 
 	var lcol := VBoxContainer.new()
 	lcol.add_theme_constant_override("separation", 8)
-	lcard.add_child(lcol)
+	_levels_card.add_child(lcol)
 
 	var lhead := HBoxContainer.new()
 	lcol.add_child(lhead)
@@ -842,16 +854,16 @@ func _build_ui() -> void:
 	_levels_batch_lbl.add_theme_font_size_override("font_size", 11)
 	lcol.add_child(_levels_batch_lbl)
 
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(856, 306)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lcol.add_child(scroll)
+	_levels_scroll = ScrollContainer.new()
+	_levels_scroll.custom_minimum_size = Vector2(856, 306)
+	_levels_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lcol.add_child(_levels_scroll)
 
 	_levels_grid = GridContainer.new()
 	_levels_grid.columns = 5
 	_levels_grid.add_theme_constant_override("h_separation", 8)
 	_levels_grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(_levels_grid)
+	_levels_scroll.add_child(_levels_grid)
 
 	_build_hint_panel()
 	_build_trial_modal()
@@ -1137,10 +1149,10 @@ func _build_splash_screen() -> void:
 	var med_wrap := CenterContainer.new()
 	col.add_child(med_wrap)
 
-	var med_holder := Control.new()
-	med_holder.custom_minimum_size = Vector2(316, 316)
-	med_holder.pivot_offset = Vector2(158, 158)
-	med_wrap.add_child(med_holder)
+	_splash_med_holder = Control.new()
+	_splash_med_holder.custom_minimum_size = Vector2(316, 316)
+	_splash_med_holder.pivot_offset = Vector2(158, 158)
+	med_wrap.add_child(_splash_med_holder)
 
 	var kira_base := TextureRect.new()
 	var kira_tex := load("res://assets/splash_kira.png") as Texture2D
@@ -1150,7 +1162,7 @@ func _build_splash_screen() -> void:
 	kira_base.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	kira_base.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	kira_base.modulate.a = 0.0
-	med_holder.add_child(kira_base)
+	_splash_med_holder.add_child(kira_base)
 
 	var full_reveal := TextureRect.new()
 	var full_tex := load("res://assets/splash_full.png") as Texture2D
@@ -1166,20 +1178,20 @@ func _build_splash_screen() -> void:
 		_splash_shader_mat.set_shader_parameter("progress", 0.0)
 		_splash_shader_mat.set_shader_parameter("time_sec", 0.0)
 		full_reveal.material = _splash_shader_mat
-	med_holder.add_child(full_reveal)
+	_splash_med_holder.add_child(full_reveal)
 
 	var wm_wrap := CenterContainer.new()
 	col.add_child(wm_wrap)
 
-	var s_wm := TextureRect.new()
+	_splash_wm_rect = TextureRect.new()
 	var wm_tex := load("res://assets/shadekin_wordmark.png") as Texture2D
 	if wm_tex != null:
-		s_wm.texture = wm_tex
-	s_wm.custom_minimum_size = Vector2(440, 118)
-	s_wm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	s_wm.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	s_wm.modulate.a = 0.0
-	wm_wrap.add_child(s_wm)
+		_splash_wm_rect.texture = wm_tex
+	_splash_wm_rect.custom_minimum_size = Vector2(440, 118)
+	_splash_wm_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_splash_wm_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_splash_wm_rect.modulate.a = 0.0
+	wm_wrap.add_child(_splash_wm_rect)
 
 	var s_sub := Label.new()
 	s_sub.text = "LIGHT ANCHORS  ·  SHADOWS REMEMBER"
@@ -1200,8 +1212,8 @@ func _build_splash_screen() -> void:
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(kira_base, "modulate:a", 1.0, 0.55)
-	tw.tween_property(med_holder, "scale", Vector2(1.03, 1.03), 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(s_wm, "modulate:a", 1.0, 1.1).set_delay(1.25)
+	tw.tween_property(_splash_med_holder, "scale", Vector2(1.03, 1.03), 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_splash_wm_rect, "modulate:a", 1.0, 1.1).set_delay(1.25)
 	tw.tween_property(s_sub, "modulate:a", 1.0, 0.9).set_delay(1.85)
 
 	get_tree().create_timer(4.2).timeout.connect(_dismiss_splash)
@@ -1364,3 +1376,81 @@ func show_trial_ended_modal() -> void:
 func hide_trial_modal() -> void:
 	if _trial_overlay != null:
 		_trial_overlay.visible = false
+
+func _apply_viewport_layout() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	if vp.x <= 1.0 or vp.y <= 1.0:
+		return
+
+	# Convert hardware safe area (camera cutouts / rounded corners / gesture bars) into logical viewport margins
+	var safe_l := 0.0
+	var safe_r := 0.0
+	var safe_t := 0.0
+	var safe_b := 0.0
+	var win_sz := DisplayServer.window_get_size()
+	var safe_px := DisplayServer.get_display_safe_area()
+	if win_sz.x > 0 and win_sz.y > 0 and safe_px.size.x > 0 and safe_px.size.y > 0:
+		var sx := vp.x / float(win_sz.x)
+		var sy := vp.y / float(win_sz.y)
+		safe_l = clampf(float(safe_px.position.x) * sx, 0.0, 96.0)
+		safe_t = clampf(float(safe_px.position.y) * sy, 0.0, 64.0)
+		safe_r = clampf(float(win_sz.x - (safe_px.position.x + safe_px.size.x)) * sx, 0.0, 96.0)
+		safe_b = clampf(float(win_sz.y - (safe_px.position.y + safe_px.size.y)) * sy, 0.0, 64.0)
+
+	# 1. Gameplay Top HUD & Bottom Controls
+	if _top_bar != null:
+		_top_bar.offset_left = 12.0 + safe_l
+		_top_bar.offset_right = -12.0 - safe_r
+		_top_bar.offset_top = 10.0 + safe_t
+	if _bot_vbox != null:
+		_bot_vbox.offset_left = 14.0 + safe_l
+		_bot_vbox.offset_right = -14.0 - safe_r
+		_bot_vbox.offset_bottom = -10.0 - safe_b
+	if _ctrl_panel != null:
+		var avail_ctrl := maxf(360.0, vp.x - safe_l - safe_r - 36.0)
+		_ctrl_panel.custom_minimum_size = Vector2(minf(640.0, avail_ctrl), 0.0)
+	if _hint_panel != null:
+		var hw := minf(374.0, maxf(280.0, vp.x * 0.36))
+		_hint_panel.offset_right = -14.0 - safe_r
+		_hint_panel.offset_left = _hint_panel.offset_right - hw
+		_hint_panel.offset_top = 74.0 + safe_t
+
+	# 2. Home Screen Wordmark, Buttons & Corner Icon Safe Margins
+	if _home_wm_rect != null:
+		var wm_w := clampf(minf(vp.x * 0.44, vp.y * 0.74), 320.0, 560.0)
+		var wm_h := wm_w * (256.0 / 960.0)
+		_home_wm_rect.custom_minimum_size = Vector2(wm_w, wm_h)
+	if _home_top_brand != null:
+		_home_top_brand.offset_top = 18.0 + safe_t
+		_home_top_brand.offset_bottom = _home_top_brand.offset_top + 180.0
+	if _home_bot_stack != null:
+		_home_bot_stack.offset_bottom = -12.0 - safe_b
+		_home_bot_stack.offset_top = _home_bot_stack.offset_bottom - 156.0
+	if _home_bl_row != null:
+		_home_bl_row.offset_left = 18.0 + safe_l
+		_home_bl_row.offset_right = _home_bl_row.offset_left + 170.0
+		_home_bl_row.offset_bottom = -12.0 - safe_b
+		_home_bl_row.offset_top = _home_bl_row.offset_bottom - 74.0
+	if _home_br_wrap != null:
+		_home_br_wrap.offset_right = -18.0 - safe_r
+		_home_br_wrap.offset_left = _home_br_wrap.offset_right - 96.0
+		_home_br_wrap.offset_bottom = -12.0 - safe_b
+		_home_br_wrap.offset_top = _home_br_wrap.offset_bottom - 74.0
+
+	# 3. 50-Level Selector Modal (fits 4:3 tablets through 21:9 phones)
+	if _levels_card != null and _levels_scroll != null:
+		var mw := clampf(vp.x - safe_l - safe_r - 48.0, 620.0, 900.0)
+		var mh := clampf(vp.y - safe_t - safe_b - 44.0, 360.0, 460.0)
+		_levels_card.custom_minimum_size = Vector2(mw, mh)
+		_levels_scroll.custom_minimum_size = Vector2(mw - 44.0, mh - 140.0)
+		if _levels_grid != null:
+			_levels_grid.columns = 5 if mw >= 840.0 else (4 if mw >= 680.0 else 3)
+
+	# 4. Opening Splash Medallion & Wordmark Scaling
+	if _splash_med_holder != null:
+		var ms := clampf(minf(vp.y * 0.44, vp.x * 0.34), 210.0, 326.0)
+		_splash_med_holder.custom_minimum_size = Vector2(ms, ms)
+		_splash_med_holder.pivot_offset = Vector2(ms * 0.5, ms * 0.5)
+	if _splash_wm_rect != null:
+		var sw := clampf(minf(vp.x * 0.52, vp.y * 0.66), 280.0, 460.0)
+		_splash_wm_rect.custom_minimum_size = Vector2(sw, sw * (256.0 / 960.0))
