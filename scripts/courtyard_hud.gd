@@ -15,6 +15,7 @@ signal audio_toggled()
 signal lamp_slider_changed(x_val: float)
 signal cam_orbit_pressed(dir: int)
 signal cam_center_pressed()
+signal hint_pressed()
 
 const COL_PANEL := Color(0.063, 0.086, 0.149, 0.84)
 const COL_PANEL_2 := Color(0.110, 0.149, 0.247, 0.94)
@@ -38,11 +39,20 @@ var _goal_lbl: Label
 var _trust_bar: ProgressBar
 var _trust_val: Label
 var _audio_btn: Button
+var _hint_btn: Button
 var _whisper_panel: PanelContainer
 var _whisper_speaker: Label
 var _whisper_text: Label
 var _whisper_timer: float = 0.0
 var _lamp_slider: HSlider
+var _hint_marker: ColorRect
+var _hint_target_x: float = 0.0
+var _hint_show_marker: bool = false
+var _hint_pulse_t: float = 0.0
+
+var _hint_panel: PanelContainer
+var _hint_title_lbl: Label
+var _hint_body_lbl: Label
 
 var _splash_overlay: ColorRect
 var _home_overlay: ColorRect
@@ -287,6 +297,13 @@ func _build_ui() -> void:
 	_trust_val.add_theme_font_size_override("font_size", 12)
 	t_row.add_child(_trust_val)
 
+	_hint_btn = Button.new()
+	_hint_btn.text = "? Hint"
+	_style_btn(_hint_btn, "daily")
+	_hint_btn.visible = false
+	_hint_btn.pressed.connect(func(): hint_pressed.emit())
+	right_row.add_child(_hint_btn)
+
 	var home_btn := Button.new()
 	home_btn.text = "Home"
 	_style_btn(home_btn)
@@ -383,6 +400,14 @@ func _build_ui() -> void:
 	_lamp_slider.custom_minimum_size = Vector2(180, 26)
 	_lamp_slider.value_changed.connect(func(v: float): lamp_slider_changed.emit(v))
 	ctrl_row.add_child(_lamp_slider)
+
+	_hint_marker = ColorRect.new()
+	_hint_marker.color = Color(0.28, 0.96, 0.88, 0.95)
+	_hint_marker.size = Vector2(6, 22)
+	_hint_marker.position = Vector2(0, 2)
+	_hint_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_marker.visible = false
+	_lamp_slider.add_child(_hint_marker)
 
 	for item in [["⟲ 3D", -1], ["Center", 0], ["3D ⟳", 1]]:
 		var b := Button.new()
@@ -735,6 +760,52 @@ func _process(delta: float) -> void:
 		_whisper_timer -= delta
 		if _whisper_timer <= 0.0:
 			_whisper_panel.visible = false
+	if _hint_btn != null and _hint_btn.visible:
+		_hint_pulse_t += delta
+		var p := 0.86 + 0.14 * sin(_hint_pulse_t * 3.6)
+		_hint_btn.modulate.a = 1.0 if (_hint_panel != null and _hint_panel.visible) else p
+	if _hint_marker != null and _hint_show_marker and _lamp_slider != null:
+		var sw: float = _lamp_slider.size.x
+		if sw > 12.0:
+			var span: float = _lamp_slider.max_value - _lamp_slider.min_value
+			var ratio: float = clampf((_hint_target_x - _lamp_slider.min_value) / maxf(span, 0.001), 0.0, 1.0)
+			_hint_marker.position.x = ratio * (sw - _hint_marker.size.x)
+			_hint_marker.position.y = (_lamp_slider.size.y - _hint_marker.size.y) * 0.5
+			_hint_marker.visible = true
+
+func set_hint_available(avail: bool) -> void:
+	if _hint_btn != null:
+		_hint_btn.visible = avail
+		if not avail:
+			_hint_btn.modulate.a = 1.0
+	if not avail:
+		hide_hint_panel()
+		update_hint_marker(0.0, false)
+
+func update_hint_marker(target_x: float, show_marker: bool) -> void:
+	_hint_target_x = clampf(target_x, -3.6, 3.6)
+	_hint_show_marker = show_marker
+	if _hint_marker != null and not show_marker:
+		_hint_marker.visible = false
+
+func show_hint_panel(hint_data: Dictionary) -> void:
+	if _hint_panel == null:
+		return
+	_hint_title_lbl.text = str(hint_data.get("title", "Gate Guide"))
+	var steps: Array = hint_data.get("steps", [])
+	var lines: Array[String] = []
+	for s in steps:
+		lines.append(str(s))
+	_hint_body_lbl.text = "\n\n".join(lines)
+	_hint_panel.visible = true
+	update_hint_marker(float(hint_data.get("target_lamp_x", 0.0)), true)
+
+func hide_hint_panel() -> void:
+	if _hint_panel != null:
+		_hint_panel.visible = false
+
+func is_hint_panel_open() -> bool:
+	return _hint_panel != null and _hint_panel.visible
 
 func set_room_header(kicker: String, title: String, goal: String, lamp_x: float, block_idx: int = 0, block_count: int = 1, shift_mode: String = "ANCHORED", modifier_label: String = "") -> void:
 	_kicker_lbl.text = kicker.to_upper()
@@ -770,7 +841,7 @@ func show_whisper(speaker: String, text: String, duration: float = 4.6) -> void:
 	_whisper_speaker.text = speaker
 	if speaker == "UMBRA":
 		_whisper_speaker.add_theme_color_override("font_color", COL_INDIGO)
-	elif speaker == "ECHO CHIME":
+	elif speaker == "ECHO CHIME" or speaker == "HINT":
 		_whisper_speaker.add_theme_color_override("font_color", COL_TEAL)
 	elif speaker == "SANCTUM" or speaker == "DAILY":
 		_whisper_speaker.add_theme_color_override("font_color", COL_VIOLET)
@@ -781,6 +852,7 @@ func show_whisper(speaker: String, text: String, duration: float = 4.6) -> void:
 	_whisper_timer = duration
 
 func show_end_modal(kicker: String, title: String, body: String, next_label: String, show_daily_btn: bool = false) -> void:
+	hide_hint_panel()
 	_end_kicker.text = kicker.to_upper()
 	_end_title.text = title
 	_end_body.text = body

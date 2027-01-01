@@ -64,5 +64,24 @@ func _init() -> void:
 	_assert(gs.is_level_50_completed(), "Daily Challenge UNLOCKS once Level 50 is completed")
 	gs.free()
 
+	# Test 3-minute struggle hint system (Level 30 onwards + Daily Challenge)
+	_assert(is_equal_approx(CourtyardData.HINT_DELAY_SEC, 180.0), "Hint delay is exactly 180 seconds (3 mins)")
+	_assert(not CourtyardData.is_hint_eligible(levels[28]), "Level 29 is NOT hint-eligible")
+	_assert(CourtyardData.is_hint_eligible(levels[29]), "Level 30 IS hint-eligible")
+	_assert(CourtyardData.is_hint_eligible(levels[49]), "Level 50 IS hint-eligible")
+	_assert(CourtyardData.is_hint_eligible(d1), "Daily Challenge IS hint-eligible")
+	var all_hints_ok := true
+	for li in range(29, levels.size()):
+		var lv: Dictionary = levels[li]
+		for bi in range(int(lv["block_count"])):
+			var hd := CourtyardData.get_block_hint(lv, bi)
+			var lx := float(hd.get("target_lamp_x", 99.0))
+			if (hd.get("steps", []) as Array).is_empty() or lx < -3.6 or lx > 3.6:
+				all_hints_ok = false
+	_assert(all_hints_ok, "Every block in Levels 30–50 generates valid steps and clamped lantern target")
+	var h_low := CourtyardData.get_block_hint(levels[29], 0, {"trust": 20, "sw_body_active": true, "lure_safe": true})
+	var h_joined := "\n".join(h_low["steps"])
+	_assert(h_joined.contains("below 30") and h_joined.contains("✓ "), "Hint updates live for low trust and completed steps")
+
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)

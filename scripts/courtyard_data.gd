@@ -367,3 +367,107 @@ static func get_block_goal(level: Dictionary, block_idx: int) -> String:
 	if parts.is_empty():
 		return "Step on the floor plate & swing the lantern %s." % suffix
 	return "%s, then align both seals %s." % [parts[0].capitalize() + (", " + parts[1] if parts.size() > 1 else ""), suffix]
+
+const HINT_MIN_LEVEL := 30
+const HINT_DELAY_SEC := 180.0
+
+static func is_hint_eligible(level: Dictionary) -> bool:
+	return bool(level.get("is_daily", false)) or int(level.get("level", 1)) >= HINT_MIN_LEVEL
+
+static func compute_target_lamp_x(block: Dictionary) -> float:
+	var sb: Vector3 = block.get("sw_body", Vector3(-1.35, 0.0, -0.35))
+	var ss: Vector3 = block.get("sw_shadow", Vector3(1.85, 1.38, WALL_Z))
+	var dir_z: float = sb.z - LAMP_Z
+	if absf(dir_z) < 0.05:
+		return clampf(-sb.x, -3.6, 3.6)
+	var t_wall: float = (WALL_Z - LAMP_Z) / dir_z
+	var denom: float = 1.0 - t_wall
+	if absf(denom) < 0.05:
+		return clampf(-sb.x, -3.6, 3.6)
+	var target_x: float = (ss.x - sb.x * t_wall) / denom
+	return clampf(snappedf(target_x, 0.05), -3.6, 3.6)
+
+static func get_block_hint(level: Dictionary, block_idx: int, state: Dictionary = {}) -> Dictionary:
+	var blocks: Array = level.get("blocks", [])
+	if block_idx < 0 or block_idx >= blocks.size():
+		return {
+			"title": "Gate Guide",
+			"steps": ["1. Stand Kira on the amber floor plate.", "2. Slide the lantern to project Umbra onto the wall seal."],
+			"summary": "Stand Kira on the floor plate and slide the lantern to align Umbra with the wall seal.",
+			"target_lamp_x": 0.0,
+		}
+
+	var b: Dictionary = blocks[block_idx]
+	var sb: Vector3 = b["sw_body"]
+	var ss: Vector3 = b["sw_shadow"]
+	var target_lamp_x: float = compute_target_lamp_x(b)
+	var plate_side: String = "LEFT" if sb.x < 0.0 else "RIGHT"
+	var seal_side: String = "RIGHT" if ss.x > 0.0 else "LEFT"
+	var lamp_dir: String = "LEFT" if target_lamp_x < 0.0 else "RIGHT"
+	var is_gate: bool = bool(b.get("is_gate_block", false))
+
+	var lure_safe: bool = bool(state.get("lure_safe", false))
+	var on_plate: bool = bool(state.get("sw_body_active", false))
+	var trust_val: int = int(state.get("trust", 55))
+	var echo_got: bool = bool(state.get("echo_collected", false))
+
+	var next_dest: String = "open the Dawn Door and complete the level"
+	if not is_gate:
+		var next_label: String = "the next floor"
+		if block_idx + 1 < blocks.size():
+			next_label = str(blocks[block_idx + 1].get("label", "Block %d" % (block_idx + 2)))
+		next_dest = "unlock the exterior stairs to %s" % next_label
+
+	var steps: Array[String] = []
+	if bool(b.get("has_lure", false)):
+		var sa: Vector3 = b["safe_alcove"]
+		var alcove_side: String = "back-LEFT" if sa.x < 0.0 else "back-RIGHT"
+		var check_lure: String = "✓ " if lure_safe else ""
+		steps.append("%sDrag the glowing teal Chime Lure into the %s Safe Alcove so Umbra stops getting distracted (+15 Trust)." % [check_lure, alcove_side])
+
+	if trust_val < 30:
+		var trust_tip: String = "Trust is below 30 — Umbra won't cooperate yet!"
+		if bool(b.get("has_echo", false)) and not echo_got:
+			trust_tip += " Pick up the teal Echo Chime (+12 Trust) or keep Umbra out of the glare."
+		elif bool(b.get("has_lure", false)) and not lure_safe:
+			trust_tip += " Shelter the teal Chime Lure in the Safe Alcove (+15 Trust)."
+		else:
+			trust_tip += " Keep Umbra shaded from the blue glare to rebuild Trust."
+		steps.append(trust_tip)
+
+	var plate_check: String = "✓ " if on_plate else ""
+	steps.append("%sTap the stone floor on the %s side to move Kira onto the glowing amber Floor Plate." % [plate_check, plate_side])
+
+	steps.append("Slide the overhead Lantern %s to about %.1f (follow the teal guide notch on the slider) so Umbra climbs onto the %s Wall Seal." % [lamp_dir, target_lamp_x, seal_side])
+
+	if bool(b.get("has_glare", false)):
+		var p_pos: Vector3 = b.get("pillar_pos", Vector3.ZERO)
+		var pillar_side: String = "center-LEFT" if p_pos.x < 0.0 else "center-RIGHT"
+		steps.append("Watch the sweeping blue Moonwell Glare: pause Umbra behind the %s stone pillar until the beam passes, then slide back onto the %s Wall Seal." % [pillar_side, seal_side])
+
+	var obs: Array = level.get("deadly_obstacles", [])
+	if not obs.is_empty():
+		var obs_name: String = str(obs[block_idx % obs.size()]).replace("_", " ").to_lower()
+		steps.append("Time Kira's step onto the plate between pulses of the crimson %s seam so Trust stays above 30." % obs_name)
+
+	var shift := str(b.get("shift_mode", "ANCHORED"))
+	if shift != "ANCHORED":
+		steps.append("This floor uses %s motion — lock your camera with 'Center' if needed; once Kira stays on the plate and Umbra holds the seal for ~0.5s, you %s." % [shift.replace("_", " "), next_dest])
+	else:
+		steps.append("Hold both seals lit together for half a second to %s." % next_dest)
+
+	if bool(b.get("has_echo", false)) and not echo_got:
+		steps.append("Optional bonus: walk Kira to the floating teal Echo Chime first for +12 Trust.")
+
+	var numbered: Array[String] = []
+	for i in range(steps.size()):
+		numbered.append("%d. %s" % [i + 1, steps[i]])
+
+	var short_summary: String = "Move Kira to the %s plate, then slide Lantern %s to %.1f to %s." % [plate_side, lamp_dir, target_lamp_x, next_dest]
+	return {
+		"title": "Gate Guide · %s (%s)" % [str(level.get("code", "L30")), str(b.get("label", "Block"))],
+		"steps": numbered,
+		"summary": short_summary,
+		"target_lamp_x": target_lamp_x,
+	}
+

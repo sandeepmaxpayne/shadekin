@@ -111,6 +111,11 @@ var _sw_body_active: bool = false
 var _sw_shadow_active: bool = false
 var _hold_door_timer: float = 0.0
 
+var _block_elapsed: float = 0.0
+var _hint_unlocked: bool = false
+var _hint_refresh_t: float = 0.0
+var _hint_beacon: MeshInstance3D = null
+
 var _dragging_mode: String = ""
 var _last_ptr: Vector2 = Vector2.ZERO
 var _sim_time: float = 0.0
@@ -245,6 +250,7 @@ func _build_hud() -> void:
 		_cam_target_dist = 13.8
 		_cam_target_roll = 0.0
 	)
+	_hud.hint_pressed.connect(func(): _toggle_hint_panel())
 	add_child(_hud)
 	_hud.set_audio_label(GameState.muted)
 	GameState.trust_changed.connect(func(v: int): _hud.set_trust(v))
@@ -252,6 +258,25 @@ func _build_hud() -> void:
 		_daily_level = CourtyardData.build_daily_challenge(_levels)
 		_hud.populate_levels(_levels, _daily_level)
 	)
+
+func _build_hint_state_dict() -> Dictionary:
+	return {
+		"lure_safe": _lure_safe,
+		"sw_body_active": _sw_body_active,
+		"trust": GameState.trust,
+		"echo_collected": _echo_collected,
+	}
+
+func _toggle_hint_panel() -> void:
+	if not _hint_unlocked or _cur_block.is_empty():
+		return
+	if _hud.is_hint_panel_open():
+		_hud.hide_hint_panel()
+	else:
+		var hd := CourtyardData.get_block_hint(_level, _block_idx, _build_hint_state_dict())
+		_hud.show_hint_panel(hd)
+		if _hint_beacon != null:
+			_hint_beacon.visible = true
 
 func _whisper(speaker: String, text: String, dur: float = 4.4) -> void:
 	if _is_daily and _daily_modifier == "SILENT_COMPANION" and speaker != "ECHO CHIME" and speaker != "DAILY":
@@ -330,6 +355,11 @@ func _load_level_dict(lvl_dict: Dictionary, story_idx: int, is_daily: bool) -> v
 	_block_nodes.clear()
 	_connector_nodes.clear()
 	_trans_platform = null
+	_hint_beacon = null
+	_block_elapsed = 0.0
+	_hint_unlocked = false
+	if _hud != null:
+		_hud.set_hint_available(false)
 
 	_level_cleared = false
 	_transitioning = false
@@ -1008,6 +1038,14 @@ func _activate_block(idx: int, snap_camera: bool = false) -> void:
 	_glare_cd = 0.0
 	_resist_cd = 0.0
 	_hazard_cd = 0.0
+	_block_elapsed = 0.0
+	_hint_unlocked = false
+	_hint_refresh_t = 0.0
+	if _hud != null:
+		_hud.set_hint_available(false)
+	if _hint_beacon != null:
+		_hint_beacon.visible = false
+		_reparent_actor(_hint_beacon, _cur_block_node, Vector3.ZERO)
 	_umbra_fsm = "FOLLOW"
 	_umbra_badge.text = "FOLLOW"
 
@@ -1462,8 +1500,54 @@ func _update_active_block(delta: float) -> void:
 	elif not block_cleared:
 		_hold_door_timer = maxf(0.0, _hold_door_timer - delta * 1.5)
 
+	# 3-minute struggle hint system (Level 30 onwards + Daily Challenge)
+	if not block_cleared and CourtyardData.is_hint_eligible(_level):
+		_block_elapsed += delta
+		if not _hint_unlocked and _block_elapsed >= CourtyardData.HINT_DELAY_SEC:
+			_hint_unlocked = true
+			var hd := CourtyardData.get_block_hint(_level, _block_idx, _build_hint_state_dict())
+			_hud.set_hint_available(true)
+			_hud.update_hint_marker(float(hd["target_lamp_x"]), true)
+			_hud.show_whisper("HINT", "Need a hand? Tap ? Hint for a step-by-step gate guide.", 6.5)
+			if _hint_beacon != null:
+				_hint_beacon.visible = true
+		elif _hint_unlocked:
+			_hint_refresh_t += delta
+			if _hint_refresh_t >= 0.45:
+				_hint_refresh_t = 0.0
+				if _hud.is_hint_panel_open():
+					_hud.show_hint_panel(CourtyardData.get_block_hint(_level, _block_idx, _build_hint_state_dict()))
+			_update_hint_beacon(delta)
+	elif _hint_beacon != null:
+		_hint_beacon.visible = false
+
+func _update_hint_beacon(delta: float) -> void:
+	if _hint_beacon == null or _cur_block.is_empty():
+		return
+	var target_pos: Vector3
+	var rot_x: float = 0.0
+	if bool(_cur_block.get("has_lure", false)) and not _lure_safe:
+		var sa: Vector3 = _cur_block["safe_alcove"]
+		target_pos = Vector3(sa.x, 0.30 + sin(_sim_time * 3.8) * 0.08, sa.z)
+	elif not _sw_body_active:
+		var sb: Vector3 = _cur_block["sw_body"]
+		target_pos = Vector3(sb.x, 0.28 + sin(_sim_time * 3.8) * 0.08, sb.z)
+	else:
+		var ss: Vector3 = _cur_block["sw_shadow"]
+		target_pos = Vector3(ss.x, ss.y, CourtyardData.WALL_Z + 0.16 + sin(_sim_time * 3.8) * 0.05)
+		rot_x = PI * 0.5
+	_hint_beacon.visible = true
+	_hint_beacon.position = _hint_beacon.position.lerp(target_pos, 1.0 - exp(-6.0 * delta))
+	_hint_beacon.rotation.x = lerpf(_hint_beacon.rotation.x, rot_x, 1.0 - exp(-6.0 * delta))
+	var sc := 0.94 + 0.12 * sin(_sim_time * 4.2)
+	_hint_beacon.scale = Vector3(sc, sc, sc)
+
 func _handle_level_clear() -> void:
 	_level_cleared = true
+	if _hud != null:
+		_hud.set_hint_available(false)
+	if _hint_beacon != null:
+		_hint_beacon.visible = false
 	GameState.shift_trust(8)
 	AdaptiveMusic.play_sfx("door")
 	_trauma = 0.50
