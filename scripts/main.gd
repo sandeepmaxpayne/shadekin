@@ -1120,6 +1120,22 @@ func _activate_block(idx: int, snap_camera: bool = false) -> void:
 	else:
 		_whisper("SANCTUM", "Arrived at %s. Camera locked to current block." % str(_cur_block["label"]), 3.8)
 
+	# Play teleport arrival effect only when spawning into a floor during active play
+	var use_fast := _fast_respawn
+	_fast_respawn = false
+	if _teleport_beam != null and _started and not _on_home:
+		_teleporting = true
+		_reparent_actor(_teleport_beam, _cur_block_node, Vector3(_kira_pos.x, 0.0, _kira_pos.z))
+		_teleport_beam.call("play_teleport_in", _kira, _umbra, use_fast, func():
+			_teleporting = false
+		)
+	else:
+		_teleporting = false
+		if _teleport_beam != null:
+			_teleport_beam.visible = false
+		_kira.scale = Vector3.ONE
+		_umbra.scale = Vector3.ONE
+
 func _reparent_actor(node: Node3D, new_parent: Node3D, local_pos: Vector3) -> void:
 	if node.get_parent() != new_parent:
 		node.get_parent().remove_child(node)
@@ -1321,21 +1337,7 @@ func _process(delta: float) -> void:
 			_exit_walking = false
 			var pending := _exit_pending_modal.duplicate()
 			_exit_pending_modal = {}
-			if _teleport_beam != null and _cur_block_node != null:
-				_teleporting = true
-				_reparent_actor(_teleport_beam, _cur_block_node, Vector3(0.0, 0.0, CourtyardData.WALL_Z + 0.34))
-				_teleport_beam.call("play_teleport_out", _kira, _umbra, func():
-					_teleporting = false
-					if not pending.is_empty():
-						_hud.show_end_modal(
-							str(pending.get("kicker", "")),
-							str(pending.get("title", "")),
-							str(pending.get("body", "")),
-							str(pending.get("next_label", "Next Level →")),
-							bool(pending.get("show_daily", false))
-						)
-				)
-			elif not pending.is_empty():
+			if not pending.is_empty():
 				_hud.show_end_modal(
 					str(pending.get("kicker", "")),
 					str(pending.get("title", "")),
@@ -1361,7 +1363,7 @@ func _process(delta: float) -> void:
 			_transitioning = false
 			_trans_platform.visible = false
 			_activate_block(_trans_to_idx, false)
-	elif _started and not _on_home:
+	elif _started and not _on_home and not _teleporting:
 		_update_active_block(delta)
 
 	# 5. Smooth camera follow, orbit, and roll
