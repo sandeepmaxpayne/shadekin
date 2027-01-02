@@ -105,41 +105,29 @@ workflows:
 
           python3 - <<'PY'
           import re, pathlib
+
           p = pathlib.Path("android/build/build.gradle")
           text = p.read_text(encoding="utf-8")
 
-          if "minifyEnabled" in text:
-              # Only flip minifyEnabled inside the release block if present
-              def patch_release(match):
-                  blk = match.group(0)
-                  if "minifyEnabled" in blk:
-                      blk = re.sub(r"minifyEnabled\s+false", "minifyEnabled true", blk)
-                  else:
-                      blk = blk.replace("{", "{\n            minifyEnabled true", 1)
-                  if "proguardFiles" not in blk:
-                      blk = re.sub(
-                          r"(minifyEnabled\s+true)",
-                          r"\1\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'",
-                          blk,
-                          count=1,
-                      )
-                  return blk
+          def find_block_span(src, keyword, start=0):
+              m = re.search(rf"\b{keyword}\s*\{{", src[start:])
+              if not m:
+                  return None
+              open_idx = start + m.end() - 1
+              depth = 0
+              for i in range(open_idx, len(src)):
+                  ch = src[i]
+                  if ch == "{":
+                      depth += 1
+                  elif ch == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return (start + m.start(), open_idx, i)
+              return None
 
-              new_text, n = re.subn(r"release\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", patch_release, text, count=1)
-              if n == 0:
-                  raise RuntimeError("Could not locate release { } block in android/build/build.gradle")
-          else:
-              def insert_release(match):
-                  blk = match.group(0)
-                  return blk.replace(
-                      "{",
-                      "{\n            minifyEnabled true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'",
-                      1,
-                  )
-              new_text, n = re.subn(r"release\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", insert_release, text, count=1)
-              if n == 0:
-                  # Fallback: inject a buildTypes { release { ... } } block
-                  new_text = text + """
+          bt = find_block_span(text, "buildTypes")
+          if bt is None:
+              new_text = text + """
           android {
               buildTypes {
                   release {
@@ -149,11 +137,36 @@ workflows:
               }
           }
           """
+              p.write_text(new_text, encoding="utf-8")
+              print("Appended buildTypes.release block with R8 enabled.")
+          else:
+              _, bt_open, bt_close = bt
+              bt_body = text[bt_open + 1:bt_close]
+              rel = find_block_span(bt_body, "release")
+              if rel is None:
+                  insert = "\n        release {\n            minifyEnabled true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n        }\n"
+                  new_bt_body = bt_body + insert
+              else:
+                  r_start, r_open, r_close = rel
+                  r_body = bt_body[r_open + 1:r_close]
+                  if re.search(r"\bminifyEnabled\b", r_body):
+                      r_body = re.sub(r"\bminifyEnabled\s+false\b", "minifyEnabled true", r_body)
+                  else:
+                      r_body = "\n            minifyEnabled true" + r_body
+                  if "proguardFiles" not in r_body:
+                      r_body = re.sub(
+                          r"(\bminifyEnabled\s+true\b)",
+                          r"\1\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'",
+                          r_body,
+                          count=1,
+                      )
+                  new_bt_body = bt_body[:r_open + 1] + r_body + bt_body[r_close:]
 
-          p.write_text(new_text, encoding="utf-8")
-          m = re.search(r"release\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", new_text)
-          print("Patched release block:")
-          print(m.group(0) if m else "(appended)")
+              new_text = text[:bt_open + 1] + new_bt_body + text[bt_close:]
+              p.write_text(new_text, encoding="utf-8")
+              print("Patched buildTypes.release block:")
+              bt2 = find_block_span(new_text, "buildTypes")
+              print(new_text[bt2[0]:bt2[2] + 1])
           PY
 
       - name: Ensure Android SDK 36 and build-tools 36.1.0 are installed
