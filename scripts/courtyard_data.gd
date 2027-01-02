@@ -200,9 +200,9 @@ static func _normalize_level(raw: Dictionary) -> Dictionary:
 			"lure_start": Vector3(0.45 * mirror, 0.36, -2.05),
 			"safe_alcove": Vector3(-2.85 * mirror, 0.0, -2.05),
 			"has_glare": has_glare,
-			"has_pillar": has_glare or grav_seam == "WALL_90_FLIP" or not deadly_obs.is_empty(),
-			"pillar_pos": Vector3(-0.20 * mirror, 1.55, -1.45),
-			"pillar_size": Vector3(0.92, 3.10, 0.92),
+			"has_pillar": has_glare,
+			"pillar_pos": Vector3(-1.58 * mirror, 1.18, -2.25),
+			"pillar_size": Vector3(0.68, 2.36, 0.68),
 			"glare_min_x": -3.1,
 			"glare_max_x": 3.1,
 			"glare_speed": glare_speed,
@@ -442,7 +442,7 @@ static func get_block_hint(level: Dictionary, block_idx: int, state: Dictionary 
 
 	if bool(b.get("has_glare", false)):
 		var p_pos: Vector3 = b.get("pillar_pos", Vector3.ZERO)
-		var pillar_side: String = "center-LEFT" if p_pos.x < 0.0 else "center-RIGHT"
+		var pillar_side: String = "LEFT" if p_pos.x < 0.0 else "RIGHT"
 		steps.append("Watch the sweeping blue Moonwell Glare: pause Umbra behind the %s stone pillar until the beam passes, then slide back onto the %s Wall Seal." % [pillar_side, seal_side])
 
 	var obs: Array = level.get("deadly_obstacles", [])

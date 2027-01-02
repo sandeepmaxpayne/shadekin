@@ -1495,7 +1495,8 @@ func _update_active_block(delta: float) -> void:
 	var target_wall := on_wall
 	var sw_sh: Vector3 = _cur_block["sw_shadow"]
 	var near_sw := on_wall and Vector2(proj.x - sw_sh.x, proj.y - sw_sh.y).length() < 0.98
-	var shielded := bool(_cur_block["has_pillar"]) and absf(_umbra_pos.x - float(_cur_block["pillar_pos"].x)) < 0.95
+	var has_cover_pillar := bool(_cur_block["has_pillar"]) or (_is_daily and _daily_modifier == "GLARE_STORM")
+	var shielded := has_cover_pillar and absf(_umbra_pos.x - float(_cur_block["pillar_pos"].x)) < 0.95
 	var glare_hit_1 := _glare_node != null and not block_cleared and absf(_umbra_pos.x - _glare_x) < 0.95 and _umbra_wall and not shielded
 	var glare_hit_2 := _glare_twin_node != null and not block_cleared and absf(_umbra_pos.x - _glare_twin_x) < 0.72 and _umbra_wall and not shielded
 	var glare_hit := glare_hit_1 or glare_hit_2
