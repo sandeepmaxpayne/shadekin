@@ -10,7 +10,7 @@ const TOTAL_LEVELS := 50
 const BATCH_SIZE := 5
 const FREE_SLICE_MAX := 5
 # Manual testing flag: set to false before final Play Store production release to enforce 5-level batch gates
-const UNLOCK_ALL_FOR_TESTING := true
+const UNLOCK_ALL_FOR_TESTING := false
 
 var play_mode: String = "story"    # "story" | "daily"
 var room_index: int = 0            # 0..49 (Level 1..50)
