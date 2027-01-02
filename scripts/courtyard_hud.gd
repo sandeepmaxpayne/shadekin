@@ -61,9 +61,13 @@ var _archive_overlay: ColorRect
 var _archive_body_lbl: Label
 
 var _splash_overlay: ColorRect
+var _splash_center: CenterContainer
 var _splash_shader_mat: ShaderMaterial
 var _splash_elapsed: float = 0.0
 var _splash_active: bool = false
+var _splash_dismissing: bool = false
+var _splash_entry_tween: Tween
+var _splash_exit_tween: Tween
 var _splash_med_holder: Control
 var _splash_wm_rect: TextureRect
 var _home_overlay: Control
@@ -252,11 +256,21 @@ func refresh_home_screen() -> void:
 func show_home_screen() -> void:
 	refresh_home_screen()
 	_home_overlay.visible = true
+	if _splash_overlay != null and _splash_overlay.visible:
+		# Keep Home Screen hidden underneath the opaque splash backdrop until Stage 2 reveals it
+		if not _splash_dismissing:
+			_home_overlay.modulate.a = 0.0
+			_home_overlay.scale = Vector2(1.028, 1.028)
+	else:
+		_home_overlay.modulate.a = 1.0
+		_home_overlay.scale = Vector2.ONE
 	_top_bar.visible = false
 	_bot_vbox.visible = false
 
 func hide_home_screen() -> void:
 	_home_overlay.visible = false
+	_home_overlay.modulate.a = 1.0
+	_home_overlay.scale = Vector2.ONE
 	_top_bar.visible = true
 	_bot_vbox.visible = true
 
@@ -1041,14 +1055,14 @@ func _build_splash_screen() -> void:
 	_splash_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_splash_overlay)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_splash_overlay.add_child(center)
+	_splash_center = CenterContainer.new()
+	_splash_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_splash_overlay.add_child(_splash_center)
 
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 10)
-	center.add_child(col)
+	_splash_center.add_child(col)
 
 	# Precision medallion: Kira holding lantern -> Umbra shadow slowly emerges out of her!
 	var med_wrap := CenterContainer.new()
@@ -1106,32 +1120,69 @@ func _build_splash_screen() -> void:
 	s_sub.modulate.a = 0.0
 	col.add_child(s_sub)
 
+	if _home_overlay != null:
+		_home_overlay.modulate.a = 0.0
+		_home_overlay.scale = Vector2(1.028, 1.028)
+
 	_splash_elapsed = 0.0
 	_splash_active = true
+	_splash_dismissing = false
 
 	_splash_overlay.gui_input.connect(func(ev: InputEvent):
 		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
 			_dismiss_splash()
 	)
 
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(kira_base, "modulate:a", 1.0, 0.55)
-	tw.tween_property(_splash_med_holder, "scale", Vector2(1.03, 1.03), 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_splash_wm_rect, "modulate:a", 1.0, 1.1).set_delay(1.25)
-	tw.tween_property(s_sub, "modulate:a", 1.0, 0.9).set_delay(1.85)
+	_splash_entry_tween = create_tween()
+	_splash_entry_tween.set_parallel(true)
+	_splash_entry_tween.tween_property(kira_base, "modulate:a", 1.0, 0.55)
+	_splash_entry_tween.tween_property(_splash_med_holder, "scale", Vector2(1.03, 1.03), 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_splash_entry_tween.tween_property(_splash_wm_rect, "modulate:a", 1.0, 1.1).set_delay(1.25)
+	_splash_entry_tween.tween_property(s_sub, "modulate:a", 1.0, 0.9).set_delay(1.85)
 
 	get_tree().create_timer(4.2).timeout.connect(_dismiss_splash)
 
 func _dismiss_splash() -> void:
-	if _splash_overlay == null or not _splash_overlay.visible:
+	if _splash_overlay == null or not _splash_overlay.visible or _splash_dismissing:
 		return
+	_splash_dismissing = true
 	_splash_active = false
-	var tw := create_tween()
-	tw.tween_property(_splash_overlay, "modulate:a", 0.0, 0.55)
-	tw.tween_callback(func():
+	if _splash_entry_tween != null and _splash_entry_tween.is_valid():
+		_splash_entry_tween.kill()
+	if _splash_exit_tween != null and _splash_exit_tween.is_valid():
+		_splash_exit_tween.kill()
+
+	var vp := get_viewport().get_visible_rect().size
+	if _home_overlay != null:
+		_home_overlay.pivot_offset = vp * 0.5
+		_home_overlay.modulate.a = 0.0
+		_home_overlay.scale = Vector2(1.028, 1.028)
+
+	_splash_exit_tween = create_tween()
+	# Stage 1 (0.00s - 0.34s): Fade logo + medallion cleanly to zero while dark backdrop stays 100% opaque
+	_splash_exit_tween.set_parallel(true)
+	if _splash_center != null:
+		_splash_exit_tween.tween_property(_splash_center, "modulate:a", 0.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	if _splash_med_holder != null:
+		_splash_exit_tween.tween_property(_splash_med_holder, "scale", Vector2(0.96, 0.96), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_splash_exit_tween.chain()
+
+	# Stage 2 (0.34s - 0.88s): Now that logo is completely gone, cross-fade dark backdrop out & settle Home Screen in
+	_splash_exit_tween.set_parallel(true)
+	_splash_exit_tween.tween_property(_splash_overlay, "color:a", 0.0, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if _home_overlay != null:
+		_splash_exit_tween.tween_property(_home_overlay, "modulate:a", 1.0, 0.54).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_splash_exit_tween.tween_property(_home_overlay, "scale", Vector2.ONE, 0.58).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_splash_exit_tween.chain()
+
+	_splash_exit_tween.tween_callback(func():
 		if _splash_overlay != null:
 			_splash_overlay.visible = false
+			_splash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _home_overlay != null:
+			_home_overlay.modulate.a = 1.0
+			_home_overlay.scale = Vector2.ONE
+		_splash_dismissing = false
 	)
 
 func _process(delta: float) -> void:
@@ -1322,7 +1373,9 @@ func _apply_viewport_layout() -> void:
 		if _levels_grid != null:
 			_levels_grid.columns = 5 if mw >= 840.0 else (4 if mw >= 680.0 else 3)
 
-	# 4. Opening Splash Medallion & Wordmark Scaling
+	# 4. Opening Splash Medallion & Wordmark Scaling + Home pivot
+	if _home_overlay != null:
+		_home_overlay.pivot_offset = vp * 0.5
 	if _splash_med_holder != null:
 		var ms := clampf(minf(vp.y * 0.44, vp.x * 0.34), 210.0, 326.0)
 		_splash_med_holder.custom_minimum_size = Vector2(ms, ms)
