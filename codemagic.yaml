@@ -76,6 +76,86 @@ workflows:
           unzip -oq "$TEMPLATES_DIR/android_source.zip" -d android/build
           echo "${GODOT_TEMPLATE_DIR}" > android/.build_version
 
+      - name: Enable R8 optimization and Godot ProGuard keep rules
+        script: |
+          set -euo pipefail
+          cat > android/build/proguard-rules.pro <<'EOF'
+          # Keep stack trace line numbers & attributes for Play Console crash deobfuscation
+          -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+
+          # Preserve Godot Engine runtime, plugins, and JNI entry points
+          -keep class org.godotengine.** { *; }
+          -keep interface org.godotengine.** { *; }
+          -keep class com.godot.game.** { *; }
+          -keep class com.shadekin.game.** { *; }
+
+          # Preserve native methods and enums
+          -keepclassmembers class * {
+              native <methods>;
+          }
+          -keepclassmembers enum * {
+              public static **[] values();
+              public static ** valueOf(java.lang.String);
+          }
+
+          -dontwarn org.godotengine.**
+          -dontwarn androidx.**
+          -dontwarn kotlin.**
+          EOF
+
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path("android/build/build.gradle")
+          text = p.read_text(encoding="utf-8")
+
+          if "minifyEnabled" in text:
+              # Only flip minifyEnabled inside the release block if present
+              def patch_release(match):
+                  blk = match.group(0)
+                  if "minifyEnabled" in blk:
+                      blk = re.sub(r"minifyEnabled\s+false", "minifyEnabled true", blk)
+                  else:
+                      blk = blk.replace("{", "{\n            minifyEnabled true", 1)
+                  if "proguardFiles" not in blk:
+                      blk = re.sub(
+                          r"(minifyEnabled\s+true)",
+                          r"\1\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'",
+                          blk,
+                          count=1,
+                      )
+                  return blk
+
+              new_text, n = re.subn(r"release\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", patch_release, text, count=1)
+              if n == 0:
+                  raise RuntimeError("Could not locate release { } block in android/build/build.gradle")
+          else:
+              def insert_release(match):
+                  blk = match.group(0)
+                  return blk.replace(
+                      "{",
+                      "{\n            minifyEnabled true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'",
+                      1,
+                  )
+              new_text, n = re.subn(r"release\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", insert_release, text, count=1)
+              if n == 0:
+                  # Fallback: inject a buildTypes { release { ... } } block
+                  new_text = text + """
+          android {
+              buildTypes {
+                  release {
+                      minifyEnabled true
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                  }
+              }
+          }
+          """
+
+          p.write_text(new_text, encoding="utf-8")
+          m = re.search(r"release\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", new_text)
+          print("Patched release block:")
+          print(m.group(0) if m else "(appended)")
+          PY
+
       - name: Ensure Android SDK 36 and build-tools 36.1.0 are installed
         script: |
           set -euo pipefail
@@ -158,14 +238,21 @@ workflows:
 
           "$GODOT_BIN" --headless --path . --export-release "$EXPORT_PRESET" "$AAB_OUTPUT"
 
-          # Verify AAB JAR signature & print public SHA1
+          # Verify AAB JAR signature, R8 proguard.map, & print public SHA1
           jarsigner -verify -verbose -certs "$AAB_OUTPUT" | tail -n 8
           keytool -printcert -jarfile "$AAB_OUTPUT" | grep -E "Owner:|SHA1:|SHA256:" || true
+          echo "Checking R8 optimization metadata in AAB:"
+          unzip -l "$AAB_OUTPUT" | grep -iE "proguard\.map|classes\.dex" || true
+          if [ -f "android/build/build/outputs/mapping/release/mapping.txt" ]; then
+            cp "android/build/build/outputs/mapping/release/mapping.txt" "build/mapping.txt"
+            ls -lh "build/mapping.txt"
+          fi
           ls -lh "$AAB_OUTPUT"
 
     artifacts:
       - build/*.aab
       - build/*.jks
+      - build/*.txt
 
     publishing:
       email:
