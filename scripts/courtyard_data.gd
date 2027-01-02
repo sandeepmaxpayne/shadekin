@@ -448,7 +448,7 @@ static func get_block_hint(level: Dictionary, block_idx: int, state: Dictionary 
 	var obs: Array = level.get("deadly_obstacles", [])
 	if not obs.is_empty():
 		var obs_name: String = str(obs[block_idx % obs.size()]).replace("_", " ").to_lower()
-		steps.append("Time Kira's step onto the plate between pulses of the crimson %s seam so Trust stays above 30." % obs_name)
+		steps.append("Aim the Lantern over the center of the floor briefly to dim and switch off the crimson %s seam for 4s (the amber Floor Plate is also a safe zone)." % obs_name)
 
 	var shift := str(b.get("shift_mode", "ANCHORED"))
 	if shift != "ANCHORED":

@@ -52,6 +52,7 @@ var _lure_node: Node3D
 var _glare_node: Node3D
 var _glare_twin_node: Node3D
 var _hazard_node: Node3D
+var _hazard_mat: StandardMaterial3D
 var _echo_node: MeshInstance3D
 
 # Actors
@@ -105,6 +106,9 @@ var _glare_twin_dir: float = -1.0
 var _glare_cd: float = 0.0
 var _resist_cd: float = 0.0
 var _hazard_cd: float = 0.0
+var _hazard_off_timer: float = 0.0
+var _hazard_suppress_charge: float = 0.0
+var _hazard_rearm_cd: float = 0.0
 var _echo_collected: bool = false
 
 var _sw_body_active: bool = false
@@ -660,12 +664,13 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 
 	# 8. Deadly obstacle hazard marker for Worlds 7–8 & Daily Challenge
 	var hazard_n: Node3D = null
+	var hazard_m: StandardMaterial3D = null
 	if not obs_list.is_empty():
 		hazard_n = Node3D.new()
 		hazard_n.position = Vector3(0.0, 0.09, -0.85)
-		var h_mat := _mat(Color(0.95, 0.34, 0.46, 0.52), 0.2, 0.0, Color(0.98, 0.30, 0.44), 2.4)
-		h_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_add_box(hazard_n, Vector3(0.0, 0.0, 0.0), Vector3(CourtyardData.BLOCK_W * 0.72, 0.06, 0.30), h_mat)
+		hazard_m = _mat(Color(0.95, 0.34, 0.46, 0.52), 0.2, 0.0, Color(0.98, 0.30, 0.44), 2.4)
+		hazard_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_add_box(hazard_n, Vector3(0.0, 0.0, 0.0), Vector3(CourtyardData.BLOCK_W * 0.72, 0.06, 0.30), hazard_m)
 		root.add_child(hazard_n)
 
 	# 9. Optional Echo Chime with teal point light
@@ -727,6 +732,7 @@ func _build_block(b: Dictionary, idx: int, pal: Dictionary, obs_list: Array) -> 
 		"glare_node": glare_n,
 		"glare_twin_node": glare_twin_n,
 		"hazard_node": hazard_n,
+		"hazard_mat": hazard_m,
 		"echo_node": echo_n,
 		"sign_lbl": sign_lbl,
 		"depth_shroud": depth_shroud,
@@ -1449,15 +1455,48 @@ func _update_active_block(delta: float) -> void:
 		_glare_twin_node.position.x = _glare_twin_x
 
 	# Pulsing deadly obstacle seam in Worlds 7–8 / Daily
+	# Option 1: Aiming the Lantern over the center suppresses/switches it off for 4s; amber Floor Plate is a safe zone.
 	_hazard_cd = maxf(0.0, _hazard_cd - delta)
+	_hazard_rearm_cd = maxf(0.0, _hazard_rearm_cd - delta)
 	if _hazard_node != null and not block_cleared:
 		_hazard_node.position.z = -1.85 + sin(_sim_time * 1.25 * _osc_mult) * 1.35
-		if absf(_kira_pos.z - _hazard_node.position.z) < 0.28 and _hazard_cd <= 0.0:
-			_hazard_cd = 2.8
-			GameState.shift_trust(-2)
-			_trauma = 0.30
-			AdaptiveMusic.play_sfx("glare")
-			_whisper("SANCTUM", "Seam pulse! Keep clear of the crimson drift line.", 2.6)
+		var sw_b_safe: Vector3 = _cur_block["sw_body"]
+		var on_safe_plate := Vector2(_kira_pos.x - sw_b_safe.x, _kira_pos.z - sw_b_safe.z).length() < 0.85
+
+		if _hazard_off_timer > 0.0:
+			_hazard_off_timer = maxf(0.0, _hazard_off_timer - delta)
+			if _hazard_mat != null:
+				_hazard_mat.albedo_color.a = 0.07
+				_hazard_mat.emission_energy_multiplier = 0.15
+			if _hazard_off_timer <= 0.0:
+				_hazard_rearm_cd = 0.9
+		else:
+			var lamp_suppressing := _hazard_rearm_cd <= 0.0 and absf(_lamp_x) < 0.95
+			if lamp_suppressing:
+				_hazard_suppress_charge = minf(0.45, _hazard_suppress_charge + delta)
+			else:
+				_hazard_suppress_charge = maxf(0.0, _hazard_suppress_charge - delta * 1.5)
+
+			var dim_t := clampf(_hazard_suppress_charge / 0.45, 0.0, 1.0)
+			if _hazard_mat != null:
+				var rearm_fade := 1.0 - clampf(_hazard_rearm_cd / 0.9, 0.0, 1.0) * 0.65
+				_hazard_mat.albedo_color.a = lerpf(0.52 * rearm_fade, 0.12, dim_t)
+				_hazard_mat.emission_energy_multiplier = lerpf(2.4 * rearm_fade, 0.35, dim_t)
+
+			if _hazard_suppress_charge >= 0.45:
+				_hazard_suppress_charge = 0.0
+				_hazard_off_timer = 4.0
+				AdaptiveMusic.play_sfx("switch")
+				_whisper("SANCTUM", "Crimson seam suppressed for 4s by the lantern!", 2.8)
+			elif _hazard_rearm_cd <= 0.0 and not on_safe_plate and absf(_kira_pos.z - _hazard_node.position.z) < 0.28 and _hazard_cd <= 0.0:
+				_hazard_cd = 2.8
+				GameState.shift_trust(-2)
+				_trauma = 0.30
+				AdaptiveMusic.play_sfx("glare")
+				_whisper("SANCTUM", "Seam pulse! Shine the lantern at center to switch it off.", 2.8)
+	elif _hazard_node != null and block_cleared and _hazard_mat != null:
+		_hazard_mat.albedo_color.a = 0.08
+		_hazard_mat.emission_energy_multiplier = 0.2
 
 	# Project Umbra from Lantern through Kira onto back wall seam
 	var lpos := Vector3(_lamp_x, CourtyardData.LAMP_Y, CourtyardData.LAMP_Z)
