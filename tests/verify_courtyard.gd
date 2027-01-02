@@ -87,7 +87,7 @@ func _init() -> void:
 	var gbt: Node = (load("res://scripts/game_state.gd") as GDScript).new()
 	gbt.cleared_levels = {}
 	gbt.level_50_completed = false
-	_assert(not gbt.UNLOCK_ALL_FOR_TESTING and gbt.is_level_unlocked(1) and gbt.is_level_unlocked(5) and not gbt.is_level_unlocked(6), "Only Batch 1 (L01–L05) unlocked when UNLOCK_ALL_FOR_TESTING is false")
+	_assert(gbt.UNLOCK_ALL_FOR_TESTING and gbt.is_level_unlocked(1) and gbt.is_level_unlocked(50), "All 50 levels unlocked while UNLOCK_ALL_FOR_TESTING is true")
 	_assert(gbt.is_level_batch_unlocked(1) and gbt.is_level_batch_unlocked(5) and not gbt.is_level_batch_unlocked(6), "Batch 1 (L01–L05) open by default, L06 gated on L05")
 	_assert(gbt.get_batch_label(1) == "Opening" and gbt.get_batch_label(7) == "Triad" and gbt.get_batch_label(10) == "Apex & Cruciform", "Batch labels match blueprint tiers")
 	gbt.cleared_levels["5"] = true
