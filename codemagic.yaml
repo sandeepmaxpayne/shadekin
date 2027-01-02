@@ -150,7 +150,7 @@ workflows:
                   r_start, r_open, r_close = rel
                   r_body = bt_body[r_open + 1:r_close]
                   if re.search(r"\bminifyEnabled\b", r_body):
-                      r_body = re.sub(r"\bminifyEnabled\s+false\b", "minifyEnabled true", r_body)
+                      r_body = re.sub(r"\bminifyEnabled\s+[^\n\r]+", "minifyEnabled true", r_body, count=1)
                   else:
                       r_body = "\n            minifyEnabled true" + r_body
                   if "proguardFiles" not in r_body:
